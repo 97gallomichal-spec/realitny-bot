@@ -1,42 +1,81 @@
 [
   {
-    "id": "nehnutelnosti:Ju65sPPCfOc",
+    "id": "nehnutelnosti:JuEZm8c8L-X",
     "portal": "nehnutelnosti",
-    "title": "2 izbovy byt v raci pri malych karpatoch 535 m2 zarnovicka",
-    "url": "https://www.nehnutelnosti.sk/detail/Ju65sPPCfOc/2-izbovy-byt-v-raci-pri-malych-karpatoch-535-m2-zarnovicka",
-    "price": null,
-    "price_text": "155",
-    "location": "Bratislava-Rača",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/kL-CDDR_f_fss?st=iLaza2ORA-cKQUcdbw3e_yU8lVlOgk6URYglRh0sfoE&ts=1790542781&e=0",
+    "title": "Najlepsia garsonka na predaj v petrzalke",
+    "url": "https://www.nehnutelnosti.sk/detail/JuEZm8c8L-X/najlepsia-garsonka-na-predaj-v-petrzalke",
+    "price": 168000,
+    "price_text": "168 000",
+    "location": "Bratislava-Petržalka",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/0ry074qax_fss?st=Qwq1OEXczJLM5xZctRWVYyzJefb_cciHHjVg-Bechec&ts=1795886349&e=0",
     "condition": "neznamy",
-    "desc": "PREMIUM 2-izbový byt s nepriechodnými izbami v Rači – Žarnovická 1 Žarnovická 1, Bratislava-Rača, okres Bratislava III 2 izbový byt 52 m² 2-izbový byt s nepriechodnými izbami v Rači – Žarnovická 1 Realitná kancelária MENSORI ponúka EXKLUZÍVNE na PREDAJ 2-izbový byt s nepriechodnými izbami na Žarnovi",
-    "found_at": "2026-11-28T10:12:01.694961+00:00"
+    "desc": "PREMIUM Najlepšia garsónka na predaj v Petržalke. Námestie Hraničiarov, Bratislava-Petržalka, okres Bratislava V Garsónka 29 m² Ponúkame na predaj najlepšiu garzónku/jednoizbák na trhu v Petržalke s istotou stabilného udržania hodnoty. Prečo najlepšia? Lokalita: Námestie hraničiarov sa nachádza v ob",
+    "found_at": "2026-11-28T18:50:10.908573+00:00"
   },
   {
-    "id": "nehnutelnosti:JuFstAk4V_t",
-    "portal": "nehnutelnosti",
-    "title": "1bcr reality investicny 1 izbovy byt kadnarova ul bratislava raca",
-    "url": "https://www.nehnutelnosti.sk/detail/JuFstAk4V_t/1bcr-reality-investicny-1-izbovy-byt-kadnarova-ul-bratislava-raca",
-    "price": null,
-    "price_text": "100",
-    "location": "Bratislava-Rača",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/51kkcBQnq_fss?st=n0FvRe7cb4Jn9nCi6zd_QslzmAG1NsL6AlUJm9oQfu4&ts=1795777039&e=0",
+    "id": "bazos:197988743",
+    "portal": "bazos",
+    "title": "1-IZBOVÝ BYT S LOGGIOU | Výborná dispozícia s potenciálom pr",
+    "url": "https://reality.bazos.sk/inzerat/197988743/1-izbovy-byt-s-loggiou-vyborna-dispozicia-s-potencialom-pr.php",
+    "price": 160000,
+    "price_text": "160 000 €",
+    "location": "Bratislava 821 07",
+    "image": "https://www.bazos.sk/img/1t/743/197988743.jpg?t=1795873142",
     "condition": "neznamy",
-    "desc": "PREMIUM 1.BCR REALITY | INVESTIČNÝ 1-IZBOVÝ BYT | KADNÁROVA UL. | BRATISLAVA | RAČA Kadnárova, Bratislava-Rača, okres Bratislava III 1 izbový byt 27 m² V zastúpení majiteľa vám ponúkame na predaj jednoizbový byt na Kadnárovej ulici v Bratislave, v mestskej časti Rača. Byt so samostatnou kuchyňou je",
-    "found_at": "2026-11-28T10:12:01.694960+00:00"
+    "desc": "B10 Vám ponúka na predaj priestranný 1-izbový byt so samostatnou kuchyňou a loggiou na Bučinovej ulici v Bratislave – Vrakuňa.\n\nByt s výmerou 39,44 m² sa nachádza na 7. poschodí zatepleného bytového domu. Vďaka východnej orientácii je príjemne presvetlený najmä v dopoludňajších hodinách.\n\nDISPOZÍCIA",
+    "found_at": "2026-11-28T18:50:10.908564+00:00"
   },
   {
-    "id": "nehnutelnosti:JuINw32DTUC",
-    "portal": "nehnutelnosti",
-    "title": "Bosen 2 izbovy byt na predaj v devinskej novej vsi",
-    "url": "https://www.nehnutelnosti.sk/detail/JuINw32DTUC/bosen-2-izbovy-byt-na-predaj-v-devinskej-novej-vsi",
-    "price": 189000,
-    "price_text": "189 000",
-    "location": "Bratislava-Devínska Nová Ves",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/aFuvWku8r_fss?st=VdiYZooRGjOl7rXNVuwK_nxR75gg6xKqSkFo_TP36v0&ts=1792061095&e=0",
+    "id": "bazos:197989058",
+    "portal": "bazos",
+    "title": "Garsónka vo výbornej lokalite na ulici Lachova",
+    "url": "https://reality.bazos.sk/inzerat/197989058/garsonka-vo-vybornej-lokalite-na-ulici-lachova.php",
+    "price": 142000,
+    "price_text": "142 000 €",
+    "location": "Bratislava 851 01",
+    "image": "https://www.bazos.sk/img/1t/058/197989058.jpg",
     "condition": "neznamy",
-    "desc": "PREMIUM BOSEN |2 izbový byt na predaj v Devínskej Novej Vsi Milana Marečka, Bratislava-Devínska Nová Ves, okres Bratislava IV 2 izbový byt 52.22 m² Realitná kancelária Bosen Group Vám exkluzívne ponúka na predaj 2 - izbový byt v pôvodnom stave v Devínskej Novej Vsi BYTOVÝ DOM: Byt sa nachádza na 9/9",
-    "found_at": "2026-11-28T10:12:01.694959+00:00"
+    "desc": "MRK & RETEX, s.r.o. – realitná kancelária pôsobiaca na realitnom trhu od roku 1999\r\nVám ponúka na predaj garsónku na ulici Lachova v Bratislave – Petržalke.\r\n\r\nZNALECKÝ POSUDOK JE V CENE.\r\n\r\nFoto bytu pripravujeme.\r\n\r\nByt je vhodný ako štartovací byt alebo ako investičný byt vďaka svojej polohe. Veľ",
+    "found_at": "2026-11-28T18:50:10.908563+00:00"
+  },
+  {
+    "id": "bazos:197991347",
+    "portal": "bazos",
+    "title": "NA PREDAJ: Kompletne zariadený 1 izbový byt s balkónom BORY",
+    "url": "https://reality.bazos.sk/inzerat/197991347/na-predaj-kompletne-zariadeny-1-izbovy-byt-s-balkonom-bory.php",
+    "price": 213000,
+    "price_text": "213 000 €",
+    "location": "Bratislava 841 07",
+    "image": "https://www.bazos.sk/img/1t/347/197991347.jpg",
+    "condition": "neznamy",
+    "desc": "Ponúkame na predaj kompletne zariadený 1 izbový byt s balkónom v projekte Bory bývanie 2 na ulici Tomislava Kolakoviča v Bratislave-Devínskej Novej Vsi. Nachádza sa na 5. poschodí bytového domu s výťahom. \r\n\r\nByt ponúka pekný výhľad a súkromie. Zariadenie je v cene, stačí sa nasťahovať, nábytok na m",
+    "found_at": "2026-11-28T18:50:10.908562+00:00"
+  },
+  {
+    "id": "bazos:197996510",
+    "portal": "bazos",
+    "title": "BABONY TRE I Na predaj 2-i byt s veľkou loggiou v Ružinove –",
+    "url": "https://reality.bazos.sk/inzerat/197996510/babony-tre-i-na-predaj-2-i-byt-s-velkou-loggiou-v-ruzinove.php",
+    "price": 235900,
+    "price_text": "235 900 €",
+    "location": "Bratislava 821 01",
+    "image": "https://www.bazos.sk/img/1t/510/197996510.jpg",
+    "condition": "neznamy",
+    "desc": "Ponúkame na predaj svetlý a prakticky riešený 2-izbový byt na Šalviovej ulici v obľúbenej časti Bratislavy - Ružinov, Trávniky.\r\n\r\nByt sa nachádza na 1. poschodí bytového domu s výťahom a je orientovaný na juh. Jeho veľkou výhodou je praktická dispozícia a priestranná loggia s výmerou približne 8 m²",
+    "found_at": "2026-11-28T18:50:10.908559+00:00"
+  },
+  {
+    "id": "bazos:197996482",
+    "portal": "bazos",
+    "title": "Zariadený 2-izbový byt | Balkón, klimatizácia | Dúbravka",
+    "url": "https://reality.bazos.sk/inzerat/197996482/zariadeny-2-izbovy-byt-balkon-klimatizacia-dubravka.php",
+    "price": 212900,
+    "price_text": "212 900 €",
+    "location": "Bratislava 841 02",
+    "image": "https://www.bazos.sk/img/1t/482/197996482.jpg?t=1795878905",
+    "condition": "neznamy",
+    "desc": "Predám slnečný 2-izbový byt na Nejedlého ulici v Bratislave – Dúbravke. Ponúka zariadený interiér s nábytkom na mieru, klimatizáciu a zasklený balkón s elektrickým tienením. Je pripravený na nasťahovanie, bez potreby rekonštrukcie.\n\nByt má podlahovú plochu 40,11 m² a balkón s výmerou 5 m², spolu 45,",
+    "found_at": "2026-11-28T18:50:10.908533+00:00"
   },
   {
     "id": "bazos:197975816",
@@ -49,7 +88,7 @@
     "image": "https://www.bazos.sk/img/1t/816/197975816.jpg",
     "condition": "neznamy",
     "desc": "Na predaj 2-izbový byt – Podunajské Biskupice\n\nPonúkame na predaj prakticky riešený 2-izbový byt nachádzajúci sa v mestskej časti Podunajské Biskupice. Byt je situovaný na 1. poschodí bytového domu a má celkovú výmeru 43,6 m².\n\n3D obhliadku si môžete pozrieť tu: https://my.matterport.com/show/?m=Xmv",
-    "found_at": "2026-11-28T10:12:01.694954+00:00"
+    "found_at": "2026-11-28T10:12:01.694974+00:00"
   },
   {
     "id": "bazos:197975860",
@@ -62,7 +101,7 @@
     "image": "https://www.bazos.sk/img/1t/860/197975860.jpg",
     "condition": "neznamy",
     "desc": "Realitná kancelária HALO reality a Marián Matušek, kontakt: 0911 107 429, nehnuteľnosť s ID: BA-73975:\nPonúka exkluzívne na predaj 2-izbový byt s výmerou 49,40 m2 na Bodrockej ulici v Bratislave, v mestskej časti Podunajské Biskupice. Byt sa nachádza na 3. poschodí bytového domu bez výťahu a je orie",
-    "found_at": "2026-11-28T10:12:01.694953+00:00"
+    "found_at": "2026-11-28T10:12:01.694973+00:00"
   },
   {
     "id": "bazos:197984910",
@@ -75,45 +114,19 @@
     "image": "https://www.bazos.sk/img/1t/910/197984910.jpg",
     "condition": "neznamy",
     "desc": "Zaujímavá investičná príležitosť s existujúcou nájomníčkou, ktorá má záujem pokračovať v prenájme!\n\nPonúkame Vám na predaj príjemný, prakticky dispozične riešený 1-izbový byt s pivnicou vo vyhľadávanej mestskej časti Bratislava – Lamač, na Studenohorskej ulici.\n\nByt s výmerou 41 m2 + pivnica sa nach",
-    "found_at": "2026-11-28T10:12:01.694950+00:00"
-  },
-  {
-    "id": "bazos:197965874",
-    "portal": "bazos",
-    "title": "Na predaj 2-izbový byt (D105)s predzáhradkou v STOCKERKE v",
-    "url": "https://reality.bazos.sk/inzerat/197965874/na-predaj-2-izbovy-byt-d105s-predzahradkou-v-stockerke-v.php",
-    "price": 219000,
-    "price_text": "219 000 €",
-    "location": "Bratislava 841 07",
-    "image": "https://www.bazos.sk/img/1t/874/197965874.jpg",
-    "condition": "neznamy",
-    "desc": "Popis:\r\nModerný maklér ponúka na predaj 2-izbový byt vo vyhľadávanom projekte STOCKERKA v Devínskej Novej Vsi. Tento rožný byt sa pyšní unikátnou polohou priamo pri lese a vlastnou predzáhradkou – ide o celkovo výnimočnú nehnuteľnosť v rámci celého projektu. Byt sa ponúka formou predpredaja a odovzd",
-    "found_at": "2026-11-27T18:50:45.956911+00:00"
-  },
-  {
-    "id": "bazos:197966408",
-    "portal": "bazos",
-    "title": "BOSEN |2 izbový byt na predaj v Devínskej Novej Vsi",
-    "url": "https://reality.bazos.sk/inzerat/197966408/bosen-2-izbovy-byt-na-predaj-v-devinskej-novej-vsi.php",
-    "price": 189000,
-    "price_text": "189 000 €",
-    "location": "Bratislava 841 08",
-    "image": "https://www.bazos.sk/img/1t/408/197966408.jpg",
-    "condition": "neznamy",
-    "desc": "Realitná kancelária Bosen Group Vám exkluzívne ponúka na predaj 2 - izbový byt v pôvodnom stave v Devínskej Novej Vsi\r\n\r\nBYTOVÝ DOM: Byt sa nachádza na 9/9 poschodí bytového domu s výťahom. Aktuálne sa dokončuje rekonštrukcia vnútorných priestorov bytového domu.\r\n\r\nBYT: Dvojizbový byt s rozlohou 52,",
-    "found_at": "2026-11-27T18:50:45.956910+00:00"
+    "found_at": "2026-11-28T10:12:01.694972+00:00"
   },
   {
     "id": "bazos:197932462",
     "portal": "bazos",
-    "title": "Pekný 2i byt v tichej lokalite Dúbravky",
+    "title": "Na predaj pekný 2 izbový byt v tichej lokalite Dúbravky",
     "url": "https://reality.bazos.sk/inzerat/197932462/pekny-2i-byt-v-tichej-lokalite-dubravky.php",
-    "price": 215000,
-    "price_text": "215 000 €",
+    "price": 214999,
+    "price_text": "214 999 €",
     "location": "Bratislava 841 02",
-    "image": "https://www.bazos.sk/img/1t/462/197932462.jpg?t=1795708171",
+    "image": "https://www.bazos.sk/img/1t/462/197932462.jpg?t=1795891712",
     "condition": "neznamy",
-    "desc": "Typ: 2-izbový byt\n\rUlica: K.Adlera\n\rMestská časť: Podvornice\n\rObec: Bratislava-Dúbravka\n\r\n\rVIANEMA ponúka na predaj obľúbený 2i byt na ulici Karola Adlera v pokojnej časti Dúbravky. Byt má výmeru 51 m2 a nachádza sa na 2.poschodí v 8.podlažnom bytovom dome s výťahom. Orientovaný je na juhozápad ...",
+    "desc": "VIANEMA ponúka na predaj obľúbený 2i byt na ulici Karola Adlera v pokojnej časti Dúbravky. Byt má výmeru 51 m2 a nachádza sa na 2.poschodí v 8.podlažnom bytovom dome s výťahom. Orientovaný je na juhozápad. K bytu prislúcha pivnica na prízemí Bytového domu o veľkosti 1,56 m2.\n\nDispozične by ...",
     "found_at": "2026-11-26T23:43:31.946907+00:00"
   },
   {
@@ -208,6 +221,19 @@
     "found_at": "2026-11-21T17:20:56.095957+00:00"
   },
   {
+    "id": "nehnutelnosti:JuotpShMRuU",
+    "portal": "nehnutelnosti",
+    "title": "Herrys na predaj 2 izbovy byt na 8 poschodi s krasnym vyhladom downtown yards",
+    "url": "https://www.nehnutelnosti.sk/detail/JuotpShMRuU/herrys-na-predaj-2-izbovy-byt-na-8-poschodi-s-krasnym-vyhladom-downtown-yards",
+    "price": null,
+    "price_text": "000",
+    "location": "Bratislava-Ružinov",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/QwmWB7esU_fss?st=_HDLfWUxk3xFAr4syNc_mncnZkw_LmYV5tgXh61Uel8&ts=1794987046&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM HERRYS - Na predaj 2-izbový byt na 8. poschodí s krásnym výhľadom | Downtown Yards Košická, Bratislava-Ružinov, okres Bratislava II 2 izbový byt 52.8 m² HERRYS - Na predaj 2-izbový byt na 8. poschodí s krásnym výhľadom | Downtown Yards Realitná kancelária HERRYS ponúka na predaj atraktívny 2",
+    "found_at": "2026-11-20T19:58:53.570173+00:00"
+  },
+  {
     "id": "bazos:197730634",
     "portal": "bazos",
     "title": "Predáme garsónku - Ružinov A.Mráza",
@@ -273,19 +299,6 @@
     "found_at": "2026-11-11T18:35:55.908753+00:00"
   },
   {
-    "id": "nehnutelnosti:Ju1vQi-EMCT",
-    "portal": "nehnutelnosti",
-    "title": "Predpredajceresne nova etapa plaza predaj 1i bytudokoncenie 2029",
-    "url": "https://www.nehnutelnosti.sk/detail/Ju1vQi-EMCT/predpredajceresne-nova-etapa-plaza-predaj-1i-bytudokoncenie-2029",
-    "price": 187449,
-    "price_text": "187 449",
-    "location": "Bratislava-Dúbravka",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/SAl2CsROU_fss?st=HnCJjiX8PoD5opgy2GDdUvCM7zZZt-mcYKCM2JYKv9c&ts=1769595664&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM ČEREŠNE NOVÁ ETAPA PLAZA PREDAJ 1i BYTU_DOKONČENIE 2029 Polianky, Bratislava-Dúbravka, okres Bratislava IV 1 izbový byt 33.86 m² Ponúkame na predaj novú etapu Čerešní - PLAZU, 1 izbový BYT so západnou orientáciou T15 - výmera interiéru je 30,65 m2 plus loggia 3,21 m2 spolu o výmere 33,86 m2.",
-    "found_at": "2026-11-03T14:59:17.200455+00:00"
-  },
-  {
     "id": "bazos:196760013",
     "portal": "bazos",
     "title": "Priestranný, slnečný 2-izbový byt vo vyhľadávaných...",
@@ -299,19 +312,6 @@
     "found_at": "2026-10-22T18:28:07.629930+00:00"
   },
   {
-    "id": "nehnutelnosti:JupAfTrvw5b",
-    "portal": "nehnutelnosti",
-    "title": "1 izbovy byt s balkonom slnecnice mesto zuzany chalupovej",
-    "url": "https://www.nehnutelnosti.sk/detail/JupAfTrvw5b/1-izbovy-byt-s-balkonom-slnecnice-mesto-zuzany-chalupovej",
-    "price": null,
-    "price_text": "102",
-    "location": "Bratislava-Petržalka",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/P2qU50rnj_fss?st=zkcNLgMUDeJkD1k9bWt-E7mi7-07FlJleGWsLagFOJU&ts=1791437518&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM Svetlý 1-izbový byt s balkónom v Slnečniciach – Zuzany Chalupovej Zuzany Chalupovej, Bratislava-Petržalka, okres Bratislava V 1 izbový byt 28.84 m² Ponúkame na predaj príjemný svetlý 1-izbový byt s krásnym výhľadom v obľúbenom projekte Slnečnice – Mesto na ulici Zuzany Chalupovej v bratislav",
-    "found_at": "2026-10-12T17:45:23.687653+00:00"
-  },
-  {
     "id": "bazos:196354813",
     "portal": "bazos",
     "title": "Výmena  2-izbový byt v TT, za podobný byt( 1-izbový ) v BA.",
@@ -323,5 +323,18 @@
     "condition": "povodny",
     "desc": "Vymením (možný predaj) 2-izbový byt 52m2, zvýšené prízemie, bez balkóna, zachovalý pôvodný stav, 1x klíma, ulica Ľudmily Podjavorinskej v Trnave bez finančného doplatku, za podobný byt (môže aj 1-izbový byt, cca 40m2, kde je  samostatná kuchyňa, izba) aj lokalitu v Bratislave. Som majiteľ bytu a kom",
     "found_at": "2026-10-10T06:57:08.932881+00:00"
+  },
+  {
+    "id": "nehnutelnosti:Juh52gjFL6e",
+    "portal": "nehnutelnosti",
+    "title": "Herrys na predaj 2 izbovy byt takmer v povodnom stave so samostatnou kuchynouteplicka ulica",
+    "url": "https://www.nehnutelnosti.sk/detail/Juh52gjFL6e/herrys-na-predaj-2-izbovy-byt-takmer-v-povodnom-stave-so-samostatnou-kuchynouteplicka-ulica",
+    "price": 230000,
+    "price_text": "230 000",
+    "location": "Bratislava-Nové Mesto",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/ZsBiGKuKC_fss?st=48uAADNPNsDfcgomthdLMkgErokpq_XJx_nslJ6Bv0U&ts=1781184630&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM HERRYS - Na predaj 2 izbový byt takmer v pôvodnom stave, so samostatnou kuchyňou,Teplická ulica Teplická, Bratislava-Nové Mesto, okres Bratislava III 2 izbový byt 56.3 m² HERRYS - Na predaj 2 izbový byt takmer v pôvodnom stave, so samostatnou kuchyňou,Teplická ulica Realitná kancelária HERRY",
+    "found_at": "2026-06-30T21:24:22.153042+00:00"
   }
 ]
