@@ -1,16 +1,29 @@
 [
   {
-    "id": "nehnutelnosti:JuEZm8c8L-X",
+    "id": "nehnutelnosti:JuCINXXvCdd",
     "portal": "nehnutelnosti",
-    "title": "Najlepsia garsonka na predaj v petrzalke",
-    "url": "https://www.nehnutelnosti.sk/detail/JuEZm8c8L-X/najlepsia-garsonka-na-predaj-v-petrzalke",
-    "price": 168000,
-    "price_text": "168 000",
-    "location": "Bratislava-Petržalka",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/0ry074qax_fss?st=Qwq1OEXczJLM5xZctRWVYyzJefb_cciHHjVg-Bechec&ts=1795886349&e=0",
+    "title": "Pripravujeme prijemne byvanie v 4i dvojpodlaznych bytoch s vlastnym pozemkom v rusovciach",
+    "url": "https://www.nehnutelnosti.sk/detail/JuCINXXvCdd/pripravujeme-prijemne-byvanie-v-4i-dvojpodlaznych-bytoch-s-vlastnym-pozemkom-v-rusovciach",
+    "price": 249000,
+    "price_text": "249 000",
+    "location": "Bratislava-Devínska Nová Ves",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/kV0Er5n-2_fss?st=lVRc22z5nsOE1IsWtctxq8aMcMN_ciGhNQN18oFnzGk&ts=1795596067&e=0",
     "condition": "neznamy",
-    "desc": "PREMIUM Najlepšia garsónka na predaj v Petržalke. Námestie Hraničiarov, Bratislava-Petržalka, okres Bratislava V Garsónka 29 m² Ponúkame na predaj najlepšiu garzónku/jednoizbák na trhu v Petržalke s istotou stabilného udržania hodnoty. Prečo najlepšia? Lokalita: Námestie hraničiarov sa nachádza v ob",
-    "found_at": "2026-11-28T18:50:10.908573+00:00"
+    "desc": "PREMIUM TODATI | 2 izbový byt s veľkorysou výmerou a predzáhradkou Mečíková 6919, Bratislava-Devínska Nová Ves, okres Bratislava IV 2 izbový byt 55.21 m² Na PREDAJ 2-izbový byt s veľkorysou výmerou a predzáhradkou v tichej lokalite na Mečíkovej ulici v Devínskej Novej Vsi. ZÁKLADNÉ INFORMÁCIE: + byt",
+    "found_at": "2026-11-29T00:27:31.895965+00:00"
+  },
+  {
+    "id": "nehnutelnosti:Ju8bukYupMq",
+    "portal": "nehnutelnosti",
+    "title": "Todati 2 izbovy byt s velkorysou vymerou a predzahradkou",
+    "url": "https://www.nehnutelnosti.sk/detail/Ju8bukYupMq/todati-2-izbovy-byt-s-velkorysou-vymerou-a-predzahradkou",
+    "price": 249000,
+    "price_text": "249 000",
+    "location": "Bratislava-Devínska Nová Ves",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/kV0Er5n-2_fss?st=lVRc22z5nsOE1IsWtctxq8aMcMN_ciGhNQN18oFnzGk&ts=1795596067&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM TODATI | 2 izbový byt s veľkorysou výmerou a predzáhradkou Mečíková 6919, Bratislava-Devínska Nová Ves, okres Bratislava IV 2 izbový byt 55.21 m² Na PREDAJ 2-izbový byt s veľkorysou výmerou a predzáhradkou v tichej lokalite na Mečíkovej ulici v Devínskej Novej Vsi. ZÁKLADNÉ INFORMÁCIE: + byt",
+    "found_at": "2026-11-29T00:27:31.895962+00:00"
   },
   {
     "id": "bazos:197988743",
@@ -23,7 +36,7 @@
     "image": "https://www.bazos.sk/img/1t/743/197988743.jpg?t=1795873142",
     "condition": "neznamy",
     "desc": "B10 Vám ponúka na predaj priestranný 1-izbový byt so samostatnou kuchyňou a loggiou na Bučinovej ulici v Bratislave – Vrakuňa.\n\nByt s výmerou 39,44 m² sa nachádza na 7. poschodí zatepleného bytového domu. Vďaka východnej orientácii je príjemne presvetlený najmä v dopoludňajších hodinách.\n\nDISPOZÍCIA",
-    "found_at": "2026-11-28T18:50:10.908564+00:00"
+    "found_at": "2026-11-28T18:50:10.908587+00:00"
   },
   {
     "id": "bazos:197989058",
@@ -36,7 +49,7 @@
     "image": "https://www.bazos.sk/img/1t/058/197989058.jpg",
     "condition": "neznamy",
     "desc": "MRK & RETEX, s.r.o. – realitná kancelária pôsobiaca na realitnom trhu od roku 1999\r\nVám ponúka na predaj garsónku na ulici Lachova v Bratislave – Petržalke.\r\n\r\nZNALECKÝ POSUDOK JE V CENE.\r\n\r\nFoto bytu pripravujeme.\r\n\r\nByt je vhodný ako štartovací byt alebo ako investičný byt vďaka svojej polohe. Veľ",
-    "found_at": "2026-11-28T18:50:10.908563+00:00"
+    "found_at": "2026-11-28T18:50:10.908586+00:00"
   },
   {
     "id": "bazos:197991347",
@@ -49,7 +62,7 @@
     "image": "https://www.bazos.sk/img/1t/347/197991347.jpg",
     "condition": "neznamy",
     "desc": "Ponúkame na predaj kompletne zariadený 1 izbový byt s balkónom v projekte Bory bývanie 2 na ulici Tomislava Kolakoviča v Bratislave-Devínskej Novej Vsi. Nachádza sa na 5. poschodí bytového domu s výťahom. \r\n\r\nByt ponúka pekný výhľad a súkromie. Zariadenie je v cene, stačí sa nasťahovať, nábytok na m",
-    "found_at": "2026-11-28T18:50:10.908562+00:00"
+    "found_at": "2026-11-28T18:50:10.908585+00:00"
   },
   {
     "id": "bazos:197996510",
@@ -62,7 +75,7 @@
     "image": "https://www.bazos.sk/img/1t/510/197996510.jpg",
     "condition": "neznamy",
     "desc": "Ponúkame na predaj svetlý a prakticky riešený 2-izbový byt na Šalviovej ulici v obľúbenej časti Bratislavy - Ružinov, Trávniky.\r\n\r\nByt sa nachádza na 1. poschodí bytového domu s výťahom a je orientovaný na juh. Jeho veľkou výhodou je praktická dispozícia a priestranná loggia s výmerou približne 8 m²",
-    "found_at": "2026-11-28T18:50:10.908559+00:00"
+    "found_at": "2026-11-28T18:50:10.908584+00:00"
   },
   {
     "id": "bazos:197996482",
@@ -75,7 +88,7 @@
     "image": "https://www.bazos.sk/img/1t/482/197996482.jpg?t=1795878905",
     "condition": "neznamy",
     "desc": "Predám slnečný 2-izbový byt na Nejedlého ulici v Bratislave – Dúbravke. Ponúka zariadený interiér s nábytkom na mieru, klimatizáciu a zasklený balkón s elektrickým tienením. Je pripravený na nasťahovanie, bez potreby rekonštrukcie.\n\nByt má podlahovú plochu 40,11 m² a balkón s výmerou 5 m², spolu 45,",
-    "found_at": "2026-11-28T18:50:10.908533+00:00"
+    "found_at": "2026-11-28T18:50:10.908582+00:00"
   },
   {
     "id": "bazos:197975816",
@@ -117,6 +130,19 @@
     "found_at": "2026-11-28T10:12:01.694972+00:00"
   },
   {
+    "id": "nehnutelnosti:Juf8zOzt_7Z",
+    "portal": "nehnutelnosti",
+    "title": "Garsonka vo vybornej lokalite na ulici lachova",
+    "url": "https://www.nehnutelnosti.sk/detail/Juf8zOzt_7Z/garsonka-vo-vybornej-lokalite-na-ulici-lachova",
+    "price": null,
+    "price_text": "120",
+    "location": "Bratislava-Petržalka",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/XzvoGZP1G_fss?st=p8XeKVvappiLwXUKdndEous6t26oe67w6ffLGM-0fGM&ts=1795814398&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM Garsónka vo výbornej lokalite na ulici Lachova Lachova, Bratislava-Petržalka, okres Bratislava V Garsónka 28 m² MRK & RETEX, s.r.o. – realitná kancelária pôsobiaca na realitnom trhu od roku 1999 Vám ponúka na predaj garsónku na ulici Lachova v Bratislave – Petržalke. ZNALECKÝ POSUDOK JE V CE",
+    "found_at": "2026-11-28T01:52:54.463609+00:00"
+  },
+  {
     "id": "bazos:197932462",
     "portal": "bazos",
     "title": "Na predaj pekný 2 izbový byt v tichej lokalite Dúbravky",
@@ -141,6 +167,19 @@
     "condition": "neznamy",
     "desc": "Ponúkame na predaj veľký 2-izb. byt na ul. Nezábudková, Ružinov pri OC Retro. \r\n\r\nVýmera 66 m2, k bytu patrí komora 1,98 m2, nachádza sa na zvýšenom prízemí v zateplenom panelovom dome. \r\n\r\nByt prešiel čiastočnou rekonštrukciou: nové plastové okná s vonkajšími roletami, nová kuchynská linka so zabud",
     "found_at": "2026-11-26T14:58:58.699067+00:00"
+  },
+  {
+    "id": "nehnutelnosti:Jun-dVaXngc",
+    "portal": "nehnutelnosti",
+    "title": "Velky 2 izbovy byt s balkonom na budatinskej ulici s parkovacim miestom",
+    "url": "https://www.nehnutelnosti.sk/detail/Jun-dVaXngc/velky-2-izbovy-byt-s-balkonom-na-budatinskej-ulici-s-parkovacim-miestom",
+    "price": 250000,
+    "price_text": "250 000",
+    "location": "Bratislava-Petržalka",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/SzfD4mNFE_fss?st=FKjNzHAU-hTSOo4rbDcW-OUL6XMBPExycTp-Jtw0Gr0&ts=1793713144&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM Veľký 2-izbový byt s balkónom na Budatínskej ulici s parkovacím miestom Budatínska, Bratislava-Petržalka, okres Bratislava V 2 izbový byt 69 m² Ponúkame na predaj priestranný 2-izbový byt vo vyhľadávanej lokalite v Petržalke - Budatínska ulica. Byt má výmeru 63,62 m2 + balkón 5,33 m2 a nachá",
+    "found_at": "2026-11-26T04:55:41.530821+00:00"
   },
   {
     "id": "bazos:197865197",
