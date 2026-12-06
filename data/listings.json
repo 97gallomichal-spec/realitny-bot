@@ -1,5 +1,31 @@
 [
   {
+    "id": "bazos:198236684",
+    "portal": "bazos",
+    "title": "NA PREDAJ: Investičná príležitosť - garsónka na Bôriku, Svet",
+    "url": "https://reality.bazos.sk/inzerat/198236684/na-predaj-investicna-prilezitost-garsonka-na-boriku-svet.php",
+    "price": 179900,
+    "price_text": "179 900 €",
+    "location": "Bratislava 811 02",
+    "image": "https://www.bazos.sk/img/1t/684/198236684.jpg",
+    "condition": "neznamy",
+    "desc": "Hľadáte investíciu, ktorá vďaka svojej adrese vždy bude TOPkou? Realitná kancelária REMAX Expert Vám teraz vo výhradnom zatúpení klienta presne takú ponúka. \n\nPri investičných nehnuteľnostiach existuje jednoduché pravidlo, ktoré sa nemení ani po rokoch: lokalitu nie je možné nahradiť.\n\nTáto garzónka",
+    "found_at": "2026-12-06T03:53:27.808506+00:00"
+  },
+  {
+    "id": "bazos:198236934",
+    "portal": "bazos",
+    "title": "Predaj veľkého 2 izb. bytu ( 78 m2) so samostatným vchodom v",
+    "url": "https://reality.bazos.sk/inzerat/198236934/predaj-velkeho-2-izb-bytu-78-m2-so-samostatnym-vchodom-v.php",
+    "price": 229000,
+    "price_text": "229 000 €",
+    "location": "Bratislava 831 07",
+    "image": "https://www.bazos.sk/img/1t/934/198236934.jpg",
+    "condition": "neznamy",
+    "desc": "Realitná kancelária REMAX ponúka na predaj priestranný 2 izbový byt v rodinnom dome len s dvoma bytovými jednotkami a so samostatným vchodom nachádzajúci sa v tichej lokalite na Roľníckej ulici, m.č. Bratislava III - Vajnory.  Rodinný dom sa nachádza v spoločnom dvore so zástavbou rodinných domov. S",
+    "found_at": "2026-12-06T03:53:27.808504+00:00"
+  },
+  {
     "id": "nehnutelnosti:JuGG9Sa7tTM",
     "portal": "nehnutelnosti",
     "title": "2 izbovy byt v centre bratislavy",
@@ -10,7 +36,7 @@
     "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/FQ1i1jG34_fss?st=1A9jHo5L737tYrUrbg4z0fjhpa7w-5VbsqWZHv1jliE&ts=1796340588&e=0",
     "condition": "neznamy",
     "desc": "PREMIUM 2 izbový byt v centre Bratislavy pri Medickej záhrade 29. augusta, Bratislava-Staré Mesto, okres Bratislava I 2 izbový byt 66 m² Na predaj ponúkam 2 izbový byt v centre Bratislavy - Staré Mesto, ulica 29. augusta, podlahová plocha bytu je 64 m2 + 1,5 m2 balkón, 1. poschodie z 3 poschodí. DIS",
-    "found_at": "2026-12-05T23:06:32.643461+00:00"
+    "found_at": "2026-12-05T23:06:32.643473+00:00"
   },
   {
     "id": "bazos:198229024",
@@ -23,7 +49,7 @@
     "image": "https://www.bazos.sk/img/1t/024/198229024.jpg",
     "condition": "neznamy",
     "desc": "MRK & RETEX, s.r.o. – realitná kancelária pôsobiaca na realitnom trhu od roku 1999\r\nVám ponúka na predaj garsónku na ulici Lachova v Bratislave – Petržalke.\r\n\r\nZNALECKÝ POSUDOK JE V CENE.\r\n\r\nFoto bytu pripravujeme.\r\n\r\nByt je vhodný ako štartovací byt alebo ako investičný byt vďaka svojej polohe. Veľ",
-    "found_at": "2026-12-05T23:06:32.643452+00:00"
+    "found_at": "2026-12-05T23:06:32.643472+00:00"
   },
   {
     "id": "bazos:198232201",
@@ -36,7 +62,7 @@
     "image": "https://www.bazos.sk/img/1t/201/198232201.jpg",
     "condition": "neznamy",
     "desc": "Ponúkame na predaj 2-izbový byt s krásnym výhľadom, nachádzajúci sa na Galbavého ulici v obľúbenej a vyhľadávanej lokalite Bratislava – Dúbravka.\nByt má výmeru 55 m² a k bytu prislúcha aj pivnica v suteréne. Nachádza sa na 9. poschodí z 12 v bytovom dome s tromi výťahmi. Je orientovaný na juhozápad,",
-    "found_at": "2026-12-05T23:06:32.643451+00:00"
+    "found_at": "2026-12-05T23:06:32.643471+00:00"
   },
   {
     "id": "bazos:198232547",
@@ -49,7 +75,7 @@
     "image": "https://www.bazos.sk/img/1t/547/198232547.jpg",
     "condition": "neznamy",
     "desc": "Ponúkame prakticky riešený 1izb. byt, pri ktorom nemusíte riešiť rekonštrukciu, dokupovanie nábytku ani ďalšie väčšie investície. Nachádza sa na Veternicovej ulici v obľúbenej časti Bratislavy – Dlhé Diely,  na 2. poschodí zo 6 v tehlovom bytovom dome postavenom v období druhej polovice 90. rokov  s",
-    "found_at": "2026-12-05T23:06:32.643450+00:00"
+    "found_at": "2026-12-05T23:06:32.643470+00:00"
   },
   {
     "id": "bazos:198205890",
@@ -89,19 +115,6 @@
     "condition": "neznamy",
     "desc": "Predám zariadenú garsónku na Ondavskej ulici v Bratislave, pripravenú na nasťahovanie. Má 22 m² + balkón s výmerou 1,5 m², orientovaný na východ do vnútrobloku. Nachádza sa na 2. poschodí zo 4 v tehlovom dome s výťahom.\r\n\r\nDispozícia a vybavenie\r\n\r\nZo vstupnej chodby s predsieňovou skriňou sa prechá",
     "found_at": "2026-12-04T23:48:32.507825+00:00"
-  },
-  {
-    "id": "bazos:198197544",
-    "portal": "bazos",
-    "title": "Predaj: Štartovací 2-izbový byt | Bratislava-Vrakuňa",
-    "url": "https://reality.bazos.sk/inzerat/198197544/predaj-startovaci-2-izbovy-byt-bratislava-vrakuna.php",
-    "price": 128900,
-    "price_text": "128 900 €",
-    "location": "Bratislava 821 07",
-    "image": "https://www.bazos.sk/img/1t/544/198197544.jpg",
-    "condition": "neznamy",
-    "desc": "Typ: 2-izbový byt\n\rUlica: Stavbarská\n\rMestská časť: Dolné hony\n\rObec: Bratislava-Vrakuňa\n\r\n\rExkluzívne ponúkame na predaj – 2-izbový byt pripravený na okamžité bývanie.\n\nPonúkame na predaj 2-izbový byt s výmerou 39,59 m² na Stavbárskej ulici 36 v Bratislave – Vrakuňa, ktorý zaujme praktick ...",
-    "found_at": "2026-12-04T16:52:45.825385+00:00"
   },
   {
     "id": "bazos:198190406",
