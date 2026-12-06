@@ -1,5 +1,18 @@
 [
   {
+    "id": "bazos:198249306",
+    "portal": "bazos",
+    "title": "1 izb byt,Zlaté piesky, s pozemkom 250m2,voda, 50m od jazera",
+    "url": "https://reality.bazos.sk/inzerat/198249306/1-izb-bytzlate-piesky-s-pozemkom-250m2voda-50m-od-jazera.php",
+    "price": 140000,
+    "price_text": "140 000 €",
+    "location": "Bratislava 821 01",
+    "image": "https://www.bazos.sk/img/1t/306/198249306.jpg",
+    "condition": "neznamy",
+    "desc": "Ponúkam na predaj v mestskej časti Ružinov na ul. Studená, časť Zlaté piesky- rekreačný pozemok s chatkou o celkovej výmere cca 250m2. Rozmer pozemku 12m x 20m. Pozemok je situovaný 50 m od jazera Zlaté Piesky, pri nákupnom centre STYLA (nie osada Mokráň záhoň). Je prístupný po krásnej asfaltovej pr",
+    "found_at": "2026-12-06T13:15:03.682190+00:00"
+  },
+  {
     "id": "bazos:198236684",
     "portal": "bazos",
     "title": "NA PREDAJ: Investičná príležitosť - garsónka na Bôriku, Svet",
@@ -10,7 +23,7 @@
     "image": "https://www.bazos.sk/img/1t/684/198236684.jpg",
     "condition": "neznamy",
     "desc": "Hľadáte investíciu, ktorá vďaka svojej adrese vždy bude TOPkou? Realitná kancelária REMAX Expert Vám teraz vo výhradnom zatúpení klienta presne takú ponúka. \n\nPri investičných nehnuteľnostiach existuje jednoduché pravidlo, ktoré sa nemení ani po rokoch: lokalitu nie je možné nahradiť.\n\nTáto garzónka",
-    "found_at": "2026-12-06T03:53:27.808506+00:00"
+    "found_at": "2026-12-06T03:53:27.808537+00:00"
   },
   {
     "id": "bazos:198236934",
@@ -23,20 +36,7 @@
     "image": "https://www.bazos.sk/img/1t/934/198236934.jpg",
     "condition": "neznamy",
     "desc": "Realitná kancelária REMAX ponúka na predaj priestranný 2 izbový byt v rodinnom dome len s dvoma bytovými jednotkami a so samostatným vchodom nachádzajúci sa v tichej lokalite na Roľníckej ulici, m.č. Bratislava III - Vajnory.  Rodinný dom sa nachádza v spoločnom dvore so zástavbou rodinných domov. S",
-    "found_at": "2026-12-06T03:53:27.808504+00:00"
-  },
-  {
-    "id": "nehnutelnosti:JuGG9Sa7tTM",
-    "portal": "nehnutelnosti",
-    "title": "2 izbovy byt v centre bratislavy",
-    "url": "https://www.nehnutelnosti.sk/detail/JuGG9Sa7tTM/2-izbovy-byt-v-centre-bratislavy",
-    "price": null,
-    "price_text": "000",
-    "location": "Bratislava-Staré Mesto",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/FQ1i1jG34_fss?st=1A9jHo5L737tYrUrbg4z0fjhpa7w-5VbsqWZHv1jliE&ts=1796340588&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM 2 izbový byt v centre Bratislavy pri Medickej záhrade 29. augusta, Bratislava-Staré Mesto, okres Bratislava I 2 izbový byt 66 m² Na predaj ponúkam 2 izbový byt v centre Bratislavy - Staré Mesto, ulica 29. augusta, podlahová plocha bytu je 64 m2 + 1,5 m2 balkón, 1. poschodie z 3 poschodí. DIS",
-    "found_at": "2026-12-05T23:06:32.643473+00:00"
+    "found_at": "2026-12-06T03:53:27.808535+00:00"
   },
   {
     "id": "bazos:198229024",
@@ -102,19 +102,6 @@
     "condition": "neznamy",
     "desc": "Popis:\r\nPonúkame na predaj 2-izbový byt s výmerou 52 m² na obľúbenej ulici Karola Adlera v Bratislave – Dúbravke.\r\n\r\nDispozícia a stav:\r\nTáto nehnuteľnosť zaujme predovšetkým veľmi praktickou dispozíciou s dvoma samostatnými nepriechodnými izbami, príjemnou výmerou a umiestnením na najvyššom poschod",
     "found_at": "2026-12-05T07:28:11.872756+00:00"
-  },
-  {
-    "id": "bazos:198202665",
-    "portal": "bazos",
-    "title": "Zariadená garsónka s balkónom Bratislava Ružinov",
-    "url": "https://reality.bazos.sk/inzerat/198202665/zariadena-garsonka-s-balkonom-bratislava-ruzinov.php",
-    "price": 150000,
-    "price_text": "150 000 €",
-    "location": "Bratislava 821 08",
-    "image": "https://www.bazos.sk/img/1t/665/198202665.jpg",
-    "condition": "neznamy",
-    "desc": "Predám zariadenú garsónku na Ondavskej ulici v Bratislave, pripravenú na nasťahovanie. Má 22 m² + balkón s výmerou 1,5 m², orientovaný na východ do vnútrobloku. Nachádza sa na 2. poschodí zo 4 v tehlovom dome s výťahom.\r\n\r\nDispozícia a vybavenie\r\n\r\nZo vstupnej chodby s predsieňovou skriňou sa prechá",
-    "found_at": "2026-12-04T23:48:32.507825+00:00"
   },
   {
     "id": "bazos:198190406",
@@ -260,17 +247,17 @@
     "found_at": "2026-11-20T19:58:53.570173+00:00"
   },
   {
-    "id": "bazos:197438847",
-    "portal": "bazos",
-    "title": "2-izbový byt Nivy, Záhradnícka, Bratislava",
-    "url": "https://reality.bazos.sk/inzerat/197438847/2-izbovy-byt-nivy-zahradnicka-bratislava.php",
-    "price": 239600,
-    "price_text": "239 600 €",
-    "location": "Bratislava 821 08",
-    "image": "https://www.bazos.sk/img/1t/847/197438847.jpg?t=1795379973",
+    "id": "nehnutelnosti:JubfzcjwgRP",
+    "portal": "nehnutelnosti",
+    "title": "Svetly 2 izbovy byt v komornom projekte pri zeleznej studnicke",
+    "url": "https://www.nehnutelnosti.sk/detail/JubfzcjwgRP/svetly-2-izbovy-byt-v-komornom-projekte-pri-zeleznej-studnicke",
+    "price": 10000,
+    "price_text": "10 000",
+    "location": "Bratislava-Staré Mesto",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/E2UVTJ7AE_fss?st=zLrlrv4uqFesGk1rvdbDyXm8K9LtKIUYqWsSRomu3iM&ts=1793967205&e=0",
     "condition": "neznamy",
-    "desc": "Adresa: Záhradnícka 53, Bratislava, križovatka Jelačičová\r\nDispozícia: 2-izbový byt\r\nCelková úžitková plocha: 40.3 m2 (byt: 36.3 m2, pivnic: 2.0 m2, balkón: 2.0 m2)\r\nPoschodie: 2/5\r\nVýťah: áno\r\nOrientácia: západná\r\nRok rekonštrukcie: 2026\r\nMesačné náklady: 147 Eur (bytový fond, 1 osoba) + 18 Eur (el",
-    "found_at": "2026-11-12T09:41:34.728973+00:00"
+    "desc": "PREMIUM SVETLÝ 2-IZBOVÝ BYT V KOMORNOM PROJEKTE PRI ŽELEZNEJ STUDNIČKE K Železnej studienke, Bratislava-Staré Mesto, okres Bratislava I 2 izbový byt 123 m² FEDORS GROUP Vám exkluzívne ponúka na predaj priestranný 2-izbový byt situovaný v komornom projekte TITUS v Starom Meste. Projekt ponúka príjemn",
+    "found_at": "2026-11-13T07:48:22.973862+00:00"
   },
   {
     "id": "bazos:196886319",
