@@ -1,5 +1,18 @@
 [
   {
+    "id": "bazos:198253688",
+    "portal": "bazos",
+    "title": "Predaj 1 izbového bytu Ba Hronska",
+    "url": "https://reality.bazos.sk/inzerat/198253688/predaj-1-izboveho-bytu-ba-hronska.php",
+    "price": 147000,
+    "price_text": "147 000 €",
+    "location": "Bratislava 821 07",
+    "image": "https://www.bazos.sk/img/1t/688/198253688.jpg?t=1796563840",
+    "condition": "neznamy",
+    "desc": "Súkromná osoba preda v osobnom vlastníctve 1 izbový byt v Ba /Podunajské Biskupice,ulica Hronská24.Vymera 36m,plus pivnica 1,30m.Samostatne kuchyňa,obývacia izba s extra spiacim kútom pri okne Byť vhodný ako investícia,štartovací byť nielen pre jednotlivca.Nizke mesačné náklady,poschodie 5/8,susedia",
+    "found_at": "2026-12-06T21:46:20.090800+00:00"
+  },
+  {
     "id": "bazos:198249306",
     "portal": "bazos",
     "title": "1 izb byt,Zlaté piesky, s pozemkom 250m2,voda, 50m od jazera",
@@ -10,7 +23,7 @@
     "image": "https://www.bazos.sk/img/1t/306/198249306.jpg",
     "condition": "neznamy",
     "desc": "Ponúkam na predaj v mestskej časti Ružinov na ul. Studená, časť Zlaté piesky- rekreačný pozemok s chatkou o celkovej výmere cca 250m2. Rozmer pozemku 12m x 20m. Pozemok je situovaný 50 m od jazera Zlaté Piesky, pri nákupnom centre STYLA (nie osada Mokráň záhoň). Je prístupný po krásnej asfaltovej pr",
-    "found_at": "2026-12-06T13:15:03.682190+00:00"
+    "found_at": "2026-12-06T13:15:03.682210+00:00"
   },
   {
     "id": "bazos:198236684",
@@ -78,32 +91,6 @@
     "found_at": "2026-12-05T23:06:32.643470+00:00"
   },
   {
-    "id": "bazos:198205890",
-    "portal": "bazos",
-    "title": "Na Predaj-  Garzonka v povodnom stave - Štefunkova, Ružinov",
-    "url": "https://reality.bazos.sk/inzerat/198205890/na-predaj-garzonka-v-povodnom-stave-stefunkova-ruzinov.php",
-    "price": 126000,
-    "price_text": "126 000 €",
-    "location": "Bratislava 821 03",
-    "image": "https://www.bazos.sk/img/1t/890/198205890.jpg",
-    "condition": "neznamy",
-    "desc": "Popis nehnuteľnosti\r\n\r\nByt sa nachádza v bytovom dome s výťahom a je v staršom, udržiavanom stave. \r\nPonúka tak príležitosť pre nového majiteľa zrekonštruovať a zariadiť si ho podľa vlastných predstáv. \r\n\r\nPríjemným benefitom je výhľad do zeleného vnútrobloku so vzrastlými stromami, ktorý vytvára po",
-    "found_at": "2026-12-05T07:28:11.872757+00:00"
-  },
-  {
-    "id": "bazos:198206446",
-    "portal": "bazos",
-    "title": "REZERVOVANÉ:Prémiová ponuka| 2-izbový byt 52m2| Karola",
-    "url": "https://reality.bazos.sk/inzerat/198206446/rezervovanepremiova-ponuka-2-izbovy-byt-52m2-karola.php",
-    "price": 193000,
-    "price_text": "193 000 €",
-    "location": "Bratislava 841 02",
-    "image": "https://www.bazos.sk/img/1t/446/198206446.jpg",
-    "condition": "neznamy",
-    "desc": "Popis:\r\nPonúkame na predaj 2-izbový byt s výmerou 52 m² na obľúbenej ulici Karola Adlera v Bratislave – Dúbravke.\r\n\r\nDispozícia a stav:\r\nTáto nehnuteľnosť zaujme predovšetkým veľmi praktickou dispozíciou s dvoma samostatnými nepriechodnými izbami, príjemnou výmerou a umiestnením na najvyššom poschod",
-    "found_at": "2026-12-05T07:28:11.872756+00:00"
-  },
-  {
     "id": "bazos:198190406",
     "portal": "bazos",
     "title": "2-IZBOVÝ BYT,PÔVODNÝ STAV,RUŽINOV,63m2",
@@ -169,6 +156,19 @@
     "found_at": "2026-11-30T21:13:55.271348+00:00"
   },
   {
+    "id": "nehnutelnosti:Ju25Tc8rSGF",
+    "portal": "nehnutelnosti",
+    "title": "Utulny 2i byt s garazovym statim v projekte slnecnice viladomy bratislava",
+    "url": "https://www.nehnutelnosti.sk/detail/Ju25Tc8rSGF/utulny-2i-byt-s-garazovym-statim-v-projekte-slnecnice-viladomy-bratislava",
+    "price": null,
+    "price_text": "900",
+    "location": "Bratislava Béžová 6",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/bC-Q2A_8t_fss?st=9buGyzBr6On-QR8Df0Gx8QpxmkIazlF3O_-ieUDr8xM&ts=1794299179&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM Útulný 2i byt s garážovým státím v projekte Slnečnice – Viladomy, Bratislava Béžová 6, Bratislava-Petržalka, okres Bratislava V 2 izbový byt 48 m² Spojenie praktickosti, komfortu a pokojnej lokality. Aj tak by sa dal charakterizovať tento šikovný 2i byt s priestrannou loggiou a kvalitnou kuc",
+    "found_at": "2026-11-29T23:58:47.706762+00:00"
+  },
+  {
     "id": "bazos:197996482",
     "portal": "bazos",
     "title": "Zariadený 2-izbový byt | Balkón, klimatizácia | Dúbravka",
@@ -180,6 +180,19 @@
     "condition": "neznamy",
     "desc": "Predám slnečný 2-izbový byt na Nejedlého ulici v Bratislave – Dúbravke. Ponúka zariadený interiér s nábytkom na mieru, klimatizáciu a zasklený balkón s elektrickým tienením. Je pripravený na nasťahovanie, bez potreby rekonštrukcie.\n\nByt má podlahovú plochu 40,11 m² a balkón s výmerou 5 m², spolu 45,",
     "found_at": "2026-11-28T18:50:10.908582+00:00"
+  },
+  {
+    "id": "nehnutelnosti:JuFstAk4V_t",
+    "portal": "nehnutelnosti",
+    "title": "1bcr reality investicny 1 izbovy byt kadnarova ul bratislava raca",
+    "url": "https://www.nehnutelnosti.sk/detail/JuFstAk4V_t/1bcr-reality-investicny-1-izbovy-byt-kadnarova-ul-bratislava-raca",
+    "price": null,
+    "price_text": "100",
+    "location": "Bratislava-Rača",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/51kkcBQnq_fss?st=n0FvRe7cb4Jn9nCi6zd_QslzmAG1NsL6AlUJm9oQfu4&ts=1795777039&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM 1.BCR REALITY | INVESTIČNÝ 1-IZBOVÝ BYT | KADNÁROVA UL. | BRATISLAVA | RAČA Kadnárova, Bratislava-Rača, okres Bratislava III 1 izbový byt 27 m² V zastúpení majiteľa vám ponúkame na predaj jednoizbový byt na Kadnárovej ulici v Bratislave, v mestskej časti Rača. Byt so samostatnou kuchyňou je",
+    "found_at": "2026-11-28T10:12:01.694976+00:00"
   },
   {
     "id": "bazos:197966408",
@@ -247,19 +260,6 @@
     "found_at": "2026-11-20T19:58:53.570173+00:00"
   },
   {
-    "id": "nehnutelnosti:JubfzcjwgRP",
-    "portal": "nehnutelnosti",
-    "title": "Svetly 2 izbovy byt v komornom projekte pri zeleznej studnicke",
-    "url": "https://www.nehnutelnosti.sk/detail/JubfzcjwgRP/svetly-2-izbovy-byt-v-komornom-projekte-pri-zeleznej-studnicke",
-    "price": 10000,
-    "price_text": "10 000",
-    "location": "Bratislava-Staré Mesto",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/E2UVTJ7AE_fss?st=zLrlrv4uqFesGk1rvdbDyXm8K9LtKIUYqWsSRomu3iM&ts=1793967205&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM SVETLÝ 2-IZBOVÝ BYT V KOMORNOM PROJEKTE PRI ŽELEZNEJ STUDNIČKE K Železnej studienke, Bratislava-Staré Mesto, okres Bratislava I 2 izbový byt 123 m² FEDORS GROUP Vám exkluzívne ponúka na predaj priestranný 2-izbový byt situovaný v komornom projekte TITUS v Starom Meste. Projekt ponúka príjemn",
-    "found_at": "2026-11-13T07:48:22.973862+00:00"
-  },
-  {
     "id": "bazos:196886319",
     "portal": "bazos",
     "title": "Priestranný 2 izbový byt vo vyhľadávanej lokalite - BA...",
@@ -271,6 +271,19 @@
     "condition": "neznamy",
     "desc": "TUreality ponúka na predaj priestranný 2-izbový byt vo vyhľadávanej lokalite Bratislava – Ružinov, na Trenčianskej ulici. Byt s výmerou 62 m2 sa nachádza na 2. poschodí bytového domu a ponúka príjemný priestor pre komfortné mestské bývanie. Súčasťou bytu je aj pivničná kobka, ktorá poskytuje praktic",
     "found_at": "2026-11-02T15:34:50.301245+00:00"
+  },
+  {
+    "id": "reality:255",
+    "portal": "reality",
+    "title": "Na predaj byt|2-GARSÓNKA| INVESTIČNÁ PRÍLEŽITOSŤ",
+    "url": "https://www.reality.sk/byty/na-predaj-byt-2-garsonka-investicna-prilezitost/JupQ_Gb55nI/",
+    "price": 95000,
+    "price_text": "95000",
+    "location": "Bratislava",
+    "image": "https://img.unitedclassifieds.sk/foto/MjY4eDIwNi9maWx0ZXJzOnF1YWxpdHkoODApOndhdGVybWFyayhqdWwvejYyY1VHQW41X2ZzcywtNSwtNSw1MCwzMCwzMCkvanVs/CmtxrhQrj_fss?st=qcSDt1y4K1oy9Kfn4fDdGki37JPN0HjK9o_pAG5DtFY&amp;ts=1791978538&amp;e=0",
+    "condition": "neznamy",
+    "desc": "BOND Reality ponúka na predaj priestrannú 2-garsónku s výmerou 40,29m² na Stavbárskej ulici v Bratislave – mestskej časti Vrakuňa.\n\nByt sa nachádza na 4. poschodí v bytovom dome s dvoma výťahmi. Je orientovaný do vnútrobloku, bez balkóna a pivnice.\n\nByt je po čiastočnej rekonštrukcii – plastové okná",
+    "found_at": "2026-10-03T00:23:55.479899+00:00"
   },
   {
     "id": "nehnutelnosti:Juh52gjFL6e",
