@@ -1,29 +1,68 @@
 [
   {
-    "id": "reality:8",
-    "portal": "reality",
-    "title": "Jan Pinka | VÝBORNÁ POLOHA V STAROM MESTE | Garzónka (BYT - nie apartmán) s južným balkónom – Blumentálska",
-    "url": "https://www.reality.sk/byty/jan-pinka-vyborna-poloha-v-starom-meste-garzonka-byt-nie-apartman-s-juznym-balkonom-blumentalska/JuDYXhrep8g/",
-    "price": 199990,
-    "price_text": "199990",
-    "location": "Bratislava",
-    "image": "https://img.unitedclassifieds.sk/foto/MjY4eDIwNi9maWx0ZXJzOnF1YWxpdHkoODApL2p1bA==/_qD6awG2M_fss?st=hfYnubWmjii8BxLFTZ0jrQnOpJW0BEQosLrMgR8AGPg&amp;ts=1794518233&amp;e=0",
+    "id": "nehnutelnosti:Ju6kzyJh0B8",
+    "portal": "nehnutelnosti",
+    "title": "Pripravujeme 1 izbovy byt cabanova dubravka",
+    "url": "https://www.nehnutelnosti.sk/detail/Ju6kzyJh0B8/pripravujeme-1-izbovy-byt-cabanova-dubravka",
+    "price": 157000,
+    "price_text": "157 000",
+    "location": "Bratislava-Dúbravka",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/CvuxKo0tX_fss?st=8uo2l_ABM5LR_faErpKwdQmmISsVOnqJQq4h50FvRTk&ts=1795606283&e=0",
     "condition": "neznamy",
-    "desc": "Hľadáte menší BYT v centre Bratislavy, kde máte obchody, služby aj mestský život na dosah?\n\nNa Blumentálskej ulici č. 10 ponúkam na predaj zariadenú garzónku s balkónom orientovaným na juh, do vnútoroblloku ( do dvora).\n\nPráve poloha je jednou z jej najväčších výhod. Bývate v Starom Meste, no hlavná",
-    "found_at": "2026-12-09T16:23:54.081442+00:00"
+    "desc": "PREMIUM Praktický 1,5 izbový byt Dúbravka Cabanova, Bratislava-Dúbravka, okres Bratislava IV 1 izbový byt 37 m² Realitná kancelária TopHome Real Estate ponúka na predaj 1-izbový byt so samostatnou spálňou – Cabanova 20, Dúbravka - Bratislava ZÁKLADNÉ INFORMÁCIE Celková plocha (vrátane pivnice): 37 m",
+    "found_at": "2026-12-10T06:45:46.977901+00:00"
   },
   {
-    "id": "nehnutelnosti:JulkZXlD8mT",
-    "portal": "nehnutelnosti",
-    "title": "2 izbovy byt 67 m2 tehlovy dom mierova ruzinov",
-    "url": "https://www.nehnutelnosti.sk/detail/JulkZXlD8mT/2-izbovy-byt-67-m2-tehlovy-dom-mierova-ruzinov",
-    "price": null,
-    "price_text": "150",
-    "location": "Bratislava-Ružinov",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/j44CPwqaz_fss?st=vZRtqoJUleGkuJCEF_zu0wUN4N81tHSUfny5zasTnpw&ts=1796773551&e=0",
+    "id": "bazos:198363680",
+    "portal": "bazos",
+    "title": "Veľký 2-izb. byt ul. Nezábudková,obľúbená časť Ružinova",
+    "url": "https://reality.bazos.sk/inzerat/198363680/velky-2-izb-byt-ul-nezabudkovaoblubena-cast-ruzinova.php",
+    "price": 244000,
+    "price_text": "244 000 €",
+    "location": "Bratislava 821 01",
+    "image": "https://www.bazos.sk/img/1t/680/198363680.jpg",
     "condition": "neznamy",
-    "desc": "PREMIUM 2-IZBOVÝ BYT | 67 m² | TEHLOVÝ DOM | MIEROVÁ, RUŽINOV Mierová 167C, Bratislava-Ružinov, okres Bratislava II 2 izbový byt 67 m² Ponúkame na predaj veľkorysý, presvetlený 2-izbový byt s výmerou 67 m². Byt situovaný na najvyššom - 3. podlaží, kvalitného tehlového bytového domu z roku 2000 na Mi",
-    "found_at": "2026-12-09T16:23:54.081437+00:00"
+    "desc": "Ponúkame na predaj veľký 2-izb. byt na ul. Nezábudková, Ružinov pri OC Retro. \r\n\r\nVýmera 66 m2, k bytu patrí komora 1,98 m2, nachádza sa na zvýšenom prízemí v zateplenom panelovom dome. \r\n\r\nByt prešiel čiastočnou rekonštrukciou: nové plastové okná s vonkajšími roletami, nová kuchynská linka so zabud",
+    "found_at": "2026-12-10T06:45:46.977877+00:00"
+  },
+  {
+    "id": "bazos:198365374",
+    "portal": "bazos",
+    "title": "NA PREDAJ 2-IZBOVÝ BYT – FUXOVA, BOSÁKOVA ULICA, PETRŽALKA",
+    "url": "https://reality.bazos.sk/inzerat/198365374/na-predaj-2-izbovy-byt-fuxova-bosakova-ulica-petrzalka.php",
+    "price": null,
+    "price_text": "Zadarmo",
+    "location": "Bratislava 851 04",
+    "image": "https://www.bazos.sk/obrazky/empty.gif",
+    "condition": "neznamy",
+    "desc": "Ponúkame na predaj 2-izbový byt v obľúbenom bytovom dome FUXOVA na Bosákovej ulici v bratislavskej Petržalke.\r\n\r\nByt sa nachádza na 18. poschodí z celkových 23, vďaka čomu ponúka krásny panoramatický výhľad na Bratislavu. Z bytu sa naskytá pohľad na mesto a v pozadí dominuje vysielač na Kolibe.\r\n\r .",
+    "found_at": "2026-12-10T06:45:46.977875+00:00"
+  },
+  {
+    "id": "bazos:198371056",
+    "portal": "bazos",
+    "title": "Výmena  2-izbový byt v TT, za podobný byt( 1-izbový ) v BA.",
+    "url": "https://reality.bazos.sk/inzerat/198371056/vymena-2-izbovy-byt-v-tt-za-podobny-byt-lokalita-v-ba.php",
+    "price": 207000,
+    "price_text": "207 000 €",
+    "location": "Bratislava 811 01",
+    "image": "https://www.bazos.sk/img/1t/056/198371056.jpg",
+    "condition": "povodny",
+    "desc": "Vymením (možný predaj) 2-izbový byt 52m2, zvýšené prízemie, bez balkóna, zachovalý pôvodný stav, 1x klíma, ulica Ľudmily Podjavorinskej v Trnave bez finančného doplatku, za podobný byt (môže aj 1-izbový byt, cca 40m2, kde je  samostatná kuchyňa, izba) aj lokalitu v Bratislave. Som majiteľ bytu a kom",
+    "found_at": "2026-12-10T06:45:46.977869+00:00"
+  },
+  {
+    "id": "bazos:198375442",
+    "portal": "bazos",
+    "title": "Hľadám dvojgarsonku vo Vrakuni",
+    "url": "https://reality.bazos.sk/inzerat/198375442/hladam-dvojgarsonku-vo-vrakuni.php",
+    "price": 60000,
+    "price_text": "60 000 €",
+    "location": "Bratislava 821 07",
+    "image": "https://www.bazos.sk/obrazky/empty.gif",
+    "condition": "neznamy",
+    "desc": "Hľadám dvojgarsonku na predaj v Bratislave vo Vrakuni na Stavbárskej ulici. Dvojgarsonka môže byť aj v pôvodnom stave.\r\n\r\nPodmienkou je aby sa dvojgarsonka nachádzala v slušnom a bezbecnom vchode. \r\n\r\nTel,c. 0948 950 335",
+    "found_at": "2026-12-10T06:45:46.977866+00:00"
   },
   {
     "id": "bazos:198346834",
@@ -36,7 +75,7 @@
     "image": "https://www.bazos.sk/img/1t/834/198346834.jpg",
     "condition": "neznamy",
     "desc": "MRK & RETEX, s.r.o. – realitná kancelária pôsobiaca na realitnom trhu od roku 1999\r\nVám ponúka na predaj garsónku na ulici Lachova v Bratislave – Petržalke.\r\n\r\nZNALECKÝ POSUDOK JE V CENE.\r\n\r\nFoto bytu pripravujeme.\r\n\r\nByt je vhodný ako štartovací byt alebo ako investičný byt vďaka svojej polohe. Veľ",
-    "found_at": "2026-12-09T16:23:54.081424+00:00"
+    "found_at": "2026-12-09T16:23:54.081463+00:00"
   },
   {
     "id": "bazos:198349129",
@@ -49,7 +88,7 @@
     "image": "https://www.bazos.sk/img/1t/129/198349129.jpg?t=1796818750",
     "condition": "neznamy",
     "desc": "Hľadáte nehnuteľnosť, ktorú si môžete pretvoriť presne podľa svojich predstáv, alebo šikovnú investíciu na overenej adrese? Tento priestranný 2-izbový byt s výmerou 56 m² na Osuského ulici v Petržalke ponuka skvelú dispozíciu, výbornú lokalitu a priestor pre vaše vlastné nápady.\nZákladné informácie:",
-    "found_at": "2026-12-09T16:23:54.081422+00:00"
+    "found_at": "2026-12-09T16:23:54.081461+00:00"
   },
   {
     "id": "bazos:198350416",
@@ -62,7 +101,7 @@
     "image": "https://www.bazos.sk/img/1t/416/198350416.jpg",
     "condition": "neznamy",
     "desc": "Ponúkam na predaj zariadenú garzónku (je to BYt nie apartmán) na Blumentálskej 10 v Bratislave – Starom Meste.\r\n\r\nNajväčšou výhodou je poloha. Všetko potrebné máte v dosahu a napriek mestskej adrese je obytná izba spolu s balkónom orientovaná na juh, do dvora.\r\n\r\nZákladné informácie:\r\n• Výmera bytu ",
-    "found_at": "2026-12-09T16:23:54.081420+00:00"
+    "found_at": "2026-12-09T16:23:54.081460+00:00"
   },
   {
     "id": "bazos:198352208",
@@ -75,7 +114,7 @@
     "image": "https://www.bazos.sk/img/1t/208/198352208.jpg",
     "condition": "neznamy",
     "desc": "AVE estate Vám s radosťou ponúka na predaj dvojizbový byt s balkónom v mimoriadne tichej a zároveň výborne občiansky vybavenej časti bratislavských Kramárov – Guothova ulica.\r\n\r\nCelková výmera bytu predstavuje 51,64 m², z čoho 3,48 m² tvorí balkón a 48,16 m² pripadá na interiér bytu.\r\n\r\nByt sa nachá",
-    "found_at": "2026-12-09T16:23:54.081419+00:00"
+    "found_at": "2026-12-09T16:23:54.081458+00:00"
   },
   {
     "id": "bazos:198359663",
@@ -88,7 +127,7 @@
     "image": "https://www.bazos.sk/img/1t/663/198359663.jpg",
     "condition": "neznamy",
     "desc": "RE/MAX exkluzívne ponúka na predaj veľkorysý 2-izbový byt s podlahovou plochou 60,37 m² nachádzajúci sa na Obchodnej ul. č. 72 v mestskej časti Staré Mesto, priamo v srdci Bratislavy. Byt je situovaný na 4. poschodí z 5 (bez výťahu), je svetlý, udržiavaný a kompletne zariadený. Nehnuteľnosť sa predá",
-    "found_at": "2026-12-09T16:23:54.081413+00:00"
+    "found_at": "2026-12-09T16:23:54.081457+00:00"
   },
   {
     "id": "bazos:198360137",
@@ -101,7 +140,7 @@
     "image": "https://www.bazos.sk/img/1t/137/198360137.jpg?t=1796828170",
     "condition": "neznamy",
     "desc": "Na predaj zariadená garsónka v Bratislave – Karlovej Vsi, na ulici Jana Stanislava 20B. Byt má výmeru 36 m² a nachádza sa na -1. poschodí.\n\nByt sa  predáva ako nebytový priestor, momentálne je zariadený a využívaný na bývanie, čo umožňuje jeho okamžité využiti ...",
-    "found_at": "2026-12-09T16:23:54.081411+00:00"
+    "found_at": "2026-12-09T16:23:54.081455+00:00"
   },
   {
     "id": "bazos:198361209",
@@ -114,7 +153,7 @@
     "image": "https://www.bazos.sk/img/1t/209/198361209.jpg",
     "condition": "neznamy",
     "desc": "Realitná kancelária Byvo ponúka na predaj: 1-IZBOVÝ BYT V DÚBRAVKE, KTORÝ MÁ POTENCIÁL úpravy na 2.izbový - BÝVANIE AJ INVESTÍCIA\r\n\r\nHľadáte svoje prvé bývanie v Bratislave alebo nehnuteľnosť, ktorá vám môže prinášať pravidelný príjem z prenájmu? Tento 1-izbový byt na Homolovej ulici v Dúbravke ponú",
-    "found_at": "2026-12-09T16:23:54.081409+00:00"
+    "found_at": "2026-12-09T16:23:54.081453+00:00"
   },
   {
     "id": "bazos:198329493",
@@ -156,45 +195,6 @@
     "found_at": "2026-12-09T02:28:58.167504+00:00"
   },
   {
-    "id": "bazos:198323108",
-    "portal": "bazos",
-    "title": "GRAVITAS | Na predaj 1-izbový byt s balkónom - D2",
-    "url": "https://reality.bazos.sk/inzerat/198323108/gravitas-na-predaj-1-izbovy-byt-s-balkonom-d2.php",
-    "price": 183000,
-    "price_text": "183 000 €",
-    "location": "Bratislava 831 06",
-    "image": "https://www.bazos.sk/img/1t/108/198323108.jpg",
-    "condition": "neznamy",
-    "desc": "Gravitas ponúka exkluzívne na predaj úplne nový 1-izbový byt v projekte Pekná cesta, ktorý sa nachádza v atraktívnej a vyhľadávanej bratislavskej mestskej časti Rača, Horská ulica. V projekte Pekná cesta si svoje vysnívané bývanie nájde naozaj každý - single ľudia aj mladé páry, ale aj rodiny s deťm",
-    "found_at": "2026-12-08T16:32:47.350583+00:00"
-  },
-  {
-    "id": "bazos:198328155",
-    "portal": "bazos",
-    "title": "Pôvodný stav – 1-izbový byt na Holíčskej ulici",
-    "url": "https://reality.bazos.sk/inzerat/198328155/povodny-stav-1-izbovy-byt-na-holicskej-ulici.php",
-    "price": 156000,
-    "price_text": "156 000 €",
-    "location": "Bratislava 851 05",
-    "image": "https://www.bazos.sk/img/1t/155/198328155.jpg?t=1796772948",
-    "condition": "povodny",
-    "desc": "B10 Vám ponúka na predaj 1 izbový byt\n\nPonúkame na predaj 1-izbový byt na Holíčskej ulici v Petržalke, v blízkosti električky a Veľkého Draždiaku. Nachádza sa na 6. poschodí klasického terasového panelového domu, ktorý je zateplený a má vymenené centrálne rozvody.\n\nByt má podlahovú plochu 37,6 m² a ",
-    "found_at": "2026-12-08T16:32:47.350582+00:00"
-  },
-  {
-    "id": "bazos:198312487",
-    "portal": "bazos",
-    "title": "Veľký 2-izb. byt ul. Nezábudková,obľúbená časť Ružinova",
-    "url": "https://reality.bazos.sk/inzerat/198312487/velky-2-izb-byt-ul-nezabudkovaoblubena-cast-ruzinova.php",
-    "price": 244000,
-    "price_text": "244 000 €",
-    "location": "Bratislava 821 01",
-    "image": "https://www.bazos.sk/img/1t/487/198312487.jpg?t=1796714355",
-    "condition": "neznamy",
-    "desc": "Ponúkame na predaj veľký 2-izb. byt na ul. Nezábudková, Ružinov pri OC Retro. \r\n\r\nVýmera 66 m2, k bytu patrí komora 1,98 m2, nachádza sa na zvýšenom prízemí v zateplenom panelovom dome. \r\n\r\nByt prešiel čiastočnou rekonštrukciou: nové plastové okná s vonkajšími roletami, nová kuchynská linka so zabud",
-    "found_at": "2026-12-08T16:32:47.350580+00:00"
-  },
-  {
     "id": "bazos:198322933",
     "portal": "bazos",
     "title": "NUERA︱PREDAJ 1i so samostatnou kuchyňou 34,91 m2, Holíčska,",
@@ -206,32 +206,6 @@
     "condition": "neznamy",
     "desc": "Realitná kancelária NUERA ponúka na predaj slnečný byt vhodný ako investičná príležitosť, či ako štartovacie bývanie v blízkosti Draždiaka, ale zároveň na skok do centra mesta. \r\n\r\nVýchodne orientovaný 1 izbový byt vo vyhľadávanej lokalite pri Chorvátskom ramene sa nachádza na 1. poschodí bytového d",
     "found_at": "2026-12-08T16:32:47.350578+00:00"
-  },
-  {
-    "id": "nehnutelnosti:JuC8qtIrNxB",
-    "portal": "nehnutelnosti",
-    "title": "Arvin and benet sarmantny byt na hradnom kopci v blizkosti horskeho parku",
-    "url": "https://www.nehnutelnosti.sk/detail/JuC8qtIrNxB/arvin-and-benet-sarmantny-byt-na-hradnom-kopci-v-blizkosti-horskeho-parku",
-    "price": 179900,
-    "price_text": "179 900",
-    "location": "Bratislava-Staré Mesto",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/7IehyWcYZ_fss?st=sSN57plwXx0GfR2eOtPqgXvYGIbSpIv2VBTuzWVvsaY&ts=1796453573&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM Arvin & Benet | Šarmantný byt na Hradnom kopci v blízkosti Horského parku Svetlá 7, Bratislava-Staré Mesto, okres Bratislava I 1 izbový byt 25.89 m² Arvin & Benet ponúka na predaj svetlú, modernú garsónku situovanú v obľúbenej lokalite Starého Mesta v časti Bôrik na Hradnom kopci. Vďaka umie",
-    "found_at": "2026-12-04T16:52:45.825393+00:00"
-  },
-  {
-    "id": "nehnutelnosti:Ju7XWVYn003",
-    "portal": "nehnutelnosti",
-    "title": "Arvin and benet idealny slnecny byt v starom meste",
-    "url": "https://www.nehnutelnosti.sk/detail/Ju7XWVYn003/arvin-and-benet-idealny-slnecny-byt-v-starom-meste",
-    "price": 189900,
-    "price_text": "189 900",
-    "location": "Bratislava-Staré Mesto",
-    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/4Ebp-m_M7_fss?st=FWSRA4ETd51n_6nnt5WVfLXNy4XuvWnh3u5Qj0OVkAk&ts=1795595401&e=0",
-    "condition": "neznamy",
-    "desc": "PREMIUM Arvin & Benet | Ideálny slnečný byt v Starom Meste Klemensova, Bratislava-Staré Mesto, okres Bratislava I 1 izbový byt 31.87 m² Arvin & Benet ponúka na predaj svetlý byt na Klemensovej ulici v Starom Meste, ktorý je výbornou investíciou aj príjemným štartovacím bytom. Bytový dom má výťah, čo",
-    "found_at": "2026-12-04T16:52:45.825392+00:00"
   },
   {
     "id": "bazos:198190406",
@@ -319,9 +293,22 @@
     "price": 214900,
     "price_text": "214 900 €",
     "location": "Bratislava 831 53",
-    "image": "https://www.bazos.sk/img/1t/128/197735128.jpg?t=1796708564",
+    "image": "https://www.bazos.sk/img/1t/128/197735128.jpg?t=1796864766",
     "condition": "neznamy",
     "desc": "Realitná kancelária HALO reality a Mgr. Andrej Nabo, kontakt: 0917 489 038, nehnuteľnosť s ID: BA-74488:\nPonúkame na predaj slnečný 2-izbový byt v tehlovom bytovom dome na Černockého ulici v mestskej časti Bratislava – Rača.  \n  \n ZÁKLADNÉ INFORMÁCIE \n - 2-izbový byt \n - úžitková plocha 50 m2 + pivn",
     "found_at": "2026-11-21T01:22:23.126546+00:00"
+  },
+  {
+    "id": "nehnutelnosti:JuDIBNxrg0E",
+    "portal": "nehnutelnosti",
+    "title": "Gaudio reality zariadeny dve izby s balkonom na muchovom namesti garazove parkovanie",
+    "url": "https://www.nehnutelnosti.sk/detail/JuDIBNxrg0E/gaudio-reality-zariadeny-dve-izby-s-balkonom-na-muchovom-namesti-garazove-parkovanie",
+    "price": 25000,
+    "price_text": "25 000",
+    "location": "Bratislava-Petržalka",
+    "image": "https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/5aBGu1CSX_fss?st=TBRzHutEROldCPGhqwVVSNzhG5v_XXA4bWpynaAcSps&ts=1792867860&e=0",
+    "condition": "neznamy",
+    "desc": "PREMIUM GAUDIO reality | zariadený, dve izby s lodžiou na Muchovom námestí | Garážové parkovanie Muchovo námestie, Bratislava-Petržalka, okres Bratislava V 2 izbový byt 41 m² Samostatná spálňa, zariadenie zahrnuté v predaji, priestranná lodžia a poloha na začiatku Petržalky. Nehnuteľnosť na Muchovom",
+    "found_at": "2026-10-24T20:39:50.914591+00:00"
   }
 ]
