@@ -87,8 +87,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 .pin.sel{background:var(--blue);color:#fff;border-color:var(--blue);z-index:1000;transform:translate(-50%,-100%) scale(1.15)}.pin.sel::after{border-top-color:var(--blue)}
 .pin.gone{opacity:.5;text-decoration:line-through}
 .leaflet-div-icon{background:none;border:0}
-.clu{background:var(--ink);color:var(--bg);border-radius:50%;display:grid;place-items:center;font:800 14px Figtree,sans-serif;box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 18%,transparent)}
-.clu small{display:block;font-size:10px;font-weight:600;opacity:.8;margin-top:-3px}
+.clu{background:var(--ink);color:var(--bg);border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1.1;font:800 14px Figtree,sans-serif;box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 18%,transparent)}
+.clu small{display:block;white-space:nowrap;font-size:10px;font-weight:600;opacity:.8;margin-top:-3px}
 .leaflet-popup-content-wrapper{border-radius:12px;background:var(--bg);color:var(--ink)}
 .leaflet-popup-tip{background:var(--bg)}
 .leaflet-popup-content{margin:12px;width:250px!important;font:14px/1.4 Figtree,sans-serif}
@@ -120,7 +120,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
   <h1>Byty v Bratislave<small id="upd">&nbsp;</small></h1>
   <div class="stats">
     <div><b id="sCount">–</b>zobrazených</div>
-    <div><b id="sNew">–</b>nových za 24 h</div>
+    <div><b id="sNew">–</b>nových za 7 dní</div>
     <div><b id="sPpm">–</b>medián €/m²</div>
   </div>
 </header>
@@ -177,7 +177,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=v=>v?Math.round(v).toLocaleString('sk-SK')+' €':'Cena dohodou';
-const short=v=>!v?'?':v>=1e6?(v/1e6).toFixed(2).replace('.',',')+' M':Math.round(v/1000)+' k';
+const short=v=>!v?'dohodou':v>=1e6?(v/1e6).toFixed(2).replace('.',',')+' M':Math.round(v/1000)+' k';
 const PORT={nehnutelnosti:'Nehnuteľnosti',topreality:'TopReality',bazos:'Bazoš'};
 const COND={povodny:'Pôvodný stav',neznamy:'Stav neuvedený',rekonstruovany:'Zrekonštruovaný',novostavba:'Novostavba'};
 const ROOMS=r=>r===0?'Garsónka':r===1.5?'Dvojgarsónka':r?r+'-izb.':'';
@@ -192,11 +192,11 @@ const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.document
 L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark?'dark_all':'voyager'}/{z}/{x}/{y}{r}.png`,{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/">CARTO</a>'}).addTo(map);
 const cluster=L.markerClusterGroup({maxClusterRadius:48,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:16,
   iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>byId[m.options.id]?.price).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
-    return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>od ${short(ms[0])}</small></div></div>`,className:'',iconSize:[s,s]})}});
+    return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+short(ms[0]):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
 map.addLayer(cluster);
 const markers={};
 
-function isNew(i,days){return (Date.now()-Date.parse(i.first))/864e5<=days}
+function isNew(i,days){if(D.seeded&&i.first<=D.seeded)return false;return (Date.now()-Date.parse(i.first))/864e5<=days}
 function dropPct(i){const h=i.hist||[];if(h.length<2)return 0;const mx=Math.max(...h.map(x=>x[1]));return i.price&&mx>i.price?Math.round((1-i.price/mx)*100):0}
 function roomKey(r){return r===0||r===1.5?'0':r===1?'1':r===2?'2':'x'}
 function deal(i){const m=med[i.district];return i.ppm&&m?Math.round((i.ppm/m-1)*100):null}
@@ -220,7 +220,7 @@ const SORTS={new:(a,b)=>b.first.localeCompare(a.first),price:(a,b)=>(a.price||9e
   deal:(a,b)=>(deal(a)??99)-(deal(b)??99),area:(a,b)=>(b.area||0)-(a.area||0)};
 
 function pinHtml(i){const c=['pin'];if(isNew(i,1))c.push('new');if(fav.has(i.id))c.push('fav');if(i.prec!=='ulica')c.push('approx');if(sel===i.id)c.push('sel');
-  return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${short(i.price)} €</div>`}
+  return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${i.price?short(i.price)+' €':'dohodou'}</div>`}
 function marker(i){
   const m=L.marker([i.lat,i.lon],{id:i.id,icon:L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}),title:i.title,keyboard:true,riseOnHover:true});
   m.on('click',()=>select(i.id,false));return m}
@@ -237,7 +237,7 @@ function card(i){
     <div class="ct">${esc(i.title)}</div>
     <div class="cl">${esc(facts)}${facts?' · ':''}${esc(loc)}${i.prec!=='ulica'?' <i>(presná ulica neuvedená)</i>':''}</div>
     <div class="tags"><span class="tag c-${esc(i.cond)}">${COND[i.cond]||''}</span>${(i.plus||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${(i.warn||[]).map(t=>`<span class="tag w">${esc(t)}</span>`).join('')}
-    <span class="tag">${PORT[i.portal]||esc(i.portal)}${(i.also||[]).map(a=>' + '+(PORT[a.portal]||a.portal)).join('')}</span></div>
+    <span class="tag">${[...new Set([i.portal,...(i.also||[]).map(a=>a.portal)])].map(p=>PORT[p]||esc(p)).join(' + ')}</span></div>
   </div>
   <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Obľúbené" aria-label="Obľúbené">${fav.has(i.id)?'★':'☆'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
 </article>`}
@@ -257,7 +257,7 @@ function apply(save=true){
   shown=arr.sort(SORTS[F.sort]||SORTS.new);limit=60;renderList();
   $('#sCount').textContent=shown.length;
   const p=shown.map(i=>i.ppm).filter(Boolean).sort((a,b)=>a-b);$('#sPpm').textContent=p.length?p[p.length>>1].toLocaleString('sk-SK')+' €':'–';
-  $('#sNew').textContent=items.filter(i=>!i.gone&&isNew(i,1)).length;
+  $('#sNew').textContent=items.filter(i=>!i.gone&&isNew(i,7)).length;
   $('#mt').textContent=document.body.classList.contains('showmap')?`Zoznam (${shown.length})`:'Mapa';
 }
 function refreshPin(id){const i=byId[id],m=markers[id];if(i&&m)m.setIcon(L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}))}
@@ -282,7 +282,7 @@ function select(id,fly=true){
 }
 function popup(i){
   const loc=[i.street,i.district].filter(Boolean).join(', ');
-  return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<b>${eur(i.price)}</b>${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
+  return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${eur(i.price)}</b>${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
   <div>${esc([ROOMS(i.rooms),i.area?i.area+' m²':''].filter(Boolean).join(' · '))}</div><div class="cl">${esc(loc)}${i.prec!=='ulica'?' (približne)':''}</div>
   <div class="cl">Pridané ${new Date(i.first).toLocaleDateString('sk-SK')}${i.seller?' · '+esc(i.seller):''}</div>
   <a class="open" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť na ${PORT[i.portal]||'portáli'} →</a>${(i.also||[]).map(a=>`<br><a href="${esc(a.url)}" target="_blank" rel="noopener">aj na ${PORT[a.portal]||esc(a.portal)}</a>`).join('')}</div>`;

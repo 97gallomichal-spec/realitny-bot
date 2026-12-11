@@ -55,17 +55,20 @@ DISTRICTS = ["Staré Mesto", "Ružinov", "Vrakuňa", "Podunajské Biskupice", "N
              "Devínska Nová Ves", "Záhorská Bystrica", "Petržalka", "Jarovce",
              "Rusovce", "Čunovo"]
 # štvrte a sídliská, ktoré inzerenti píšu namiesto mestskej časti
-AREA_ALIASES = {
-    "nivy": "Ružinov", "trnavka": "Ružinov", "prievoz": "Ružinov", "posen": "Ružinov",
-    "strkovec": "Ružinov", "travniky": "Ružinov", "ostredky": "Ružinov",
-    "palenisko": "Ružinov", "mierova kolonia": "Ružinov", "kramare": "Nové Mesto",
-    "koliba": "Nové Mesto", "kuchajda": "Nové Mesto", "jurajov dvor": "Nové Mesto",
-    "ovsiste": "Petržalka", "luky": "Petržalka", "dvory": "Petržalka",
-    "haje": "Petržalka", "kopcany": "Petržalka", "dlhe diely": "Karlova Ves",
-    "mlynska dolina": "Karlova Ves", "kutiky": "Dúbravka", "krasnany": "Rača",
-    "vychodne": "Rača", "borik": "Staré Mesto", "palisady": "Staré Mesto",
-    "petrzalk": "Petržalka", "ruzinov": "Ružinov", "dubravk": "Dúbravka",
-    "karlov": "Karlova Ves", "raci": "Rača", "vrakun": "Vrakuňa",
+AREA_ALIASES = {  # regulárne výrazy nad textom bez diakritiky
+    r"\bnivy\b|\bnivach\b": "Ružinov", r"\btrnavk": "Ružinov", r"\bprievoz": "Ružinov",
+    r"\bposen": "Ružinov", r"\bstrkovec": "Ružinov", r"\btravnik": "Ružinov",
+    r"\bostredk": "Ružinov", r"\bpalenisk": "Ružinov", r"mierov\w* kolon": "Ružinov",
+    r"\bruzinov": "Ružinov", r"\bkramar": "Nové Mesto", r"\bkolib": "Nové Mesto",
+    r"\bkuchajd": "Nové Mesto", r"jurajov\w* dvor": "Nové Mesto", r"\bnovom meste\b": "Nové Mesto",
+    r"\bstarom meste\b|\bcentrum mesta\b": "Staré Mesto", r"\bborik": "Staré Mesto",
+    r"\bpalisad": "Staré Mesto", r"\bpetrzalk|\bovsist|\bslnecnic|\bkopcian|\bdvory\b|\bluky\b|\bhaje\b": "Petržalka",
+    r"dlh\w* diel|mlynsk\w* dolin|karlov\w* ves|karlovej vsi|\bkarlovk": "Karlova Ves",
+    r"\bkutik|\bdubravk": "Dúbravka", r"\bkrasnan|\braci\b|\braca\b|\bvychodne\b": "Rača",
+    r"\bvrakun": "Vrakuňa", r"podunajsk\w* biskupic|\bbiskupic": "Podunajské Biskupice",
+    r"devinsk\w* nov\w* v|\bdnv\b": "Devínska Nová Ves", r"zahorsk\w* bystric": "Záhorská Bystrica",
+    r"\blamac": "Lamač", r"\bvajnor": "Vajnory", r"\bjarovc": "Jarovce", r"\brusovc": "Rusovce",
+    r"\bcunov": "Čunovo", r"\bdevine?\b": "Devín",
 }
 # PSČ -> mestská časť (pre Bazoš, kde je často len PSČ)
 ZIP_DISTRICT = {
@@ -162,10 +165,10 @@ def rooms_from(text):
 def district_from(text):
     t = key(text)
     for d in sorted(DISTRICTS, key=len, reverse=True):
-        if key(d) in t:
+        if re.search(r"\b" + key(d) + r"\b", t):
             return d
-    for k, d in AREA_ALIASES.items():
-        if re.search(r"\b" + k, t):
+    for rx, d in AREA_ALIASES.items():
+        if re.search(rx, t):
             return d
     return None
 
@@ -389,6 +392,9 @@ def bz_page(page):
     return out, math.ceil(total / 20) if total else 0
 
 
+# inzeráty, ktoré nie sú predaj bytu (prenájom, dopyt realitky)
+NOT_SALE = re.compile(r"\bprenaj|\bna prenajom|chystate sa predavat|mam zaujem|\bkupim\b|\bhladam\b|vymenim")
+
 PORTALS = {"nehnutelnosti": nn_page, "topreality": tr_page, "bazos": bz_page}
 
 
@@ -520,7 +526,6 @@ def locate(it, geo):
 
 # ── Vlastnosti z textu ──────────────────────────────────────────────────────
 WARN = [
-    (r"prizem|suteren|\bpodzemn", "prízemie/suterén"),
     (r"podiel|spoluvlastn", "spoluvlastnícky podiel"),
     (r"drazb|exekuc", "dražba"),
     (r"nebytov|atelier|kolaudovan\w* ako|nie je byt", "nebytový priestor"),
@@ -549,6 +554,10 @@ def enrich(it):
         it["plus"] = sorted(set(it["plus"]) | {"bez RK"})
     m = re.search(r"\b(\d{1,2})\s*\.\s*(?:poschod|posch|p\.|nadzem)", t) or re.search(r"\bposchodie\s*:?\s*(\d{1,2})\b", t)
     it["floor"] = int(m.group(1)) if m else (0 if re.search(r"prizem", t) else None)
+    if it["floor"] == 0 or re.search(r"suterenn\w* byt|byt v suterene|prizemn\w* byt|byt (?:je )?na prizemi", t):
+        it["warn"].insert(0, "prízemie/suterén")
+    if it.get("price") and it["price"] < getattr(config, "CENA_MIN_ROZUMNA", 30000):
+        it["price"] = None  # prenájom, záloha alebo podiel omylom medzi predajmi
     if it.get("area") and not (12 <= it["area"] <= 200):
         it["area"] = None
     it["ppm"] = round(it["price"] / it["area"]) if it.get("price") and it.get("area") else None
@@ -585,7 +594,10 @@ def load_db():
 
 def days_since(iso):
     try:
-        return (NOW - datetime.datetime.fromisoformat(iso)).total_seconds() / 86400
+        d = datetime.datetime.fromisoformat(iso)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=UTC)
+        return (NOW - d).total_seconds() / 86400
     except Exception:
         return 999
 
@@ -608,9 +620,13 @@ def mark_duplicates(items):
             for b in g[a_i + 1:]:
                 if b.get("dup") or b["portal"] == a["portal"]:
                     continue
+                sa, sb = key(a.get("street") or ""), key(b.get("street") or "")
+                if sa and sb and sa[:6] != sb[:6]:
+                    continue
                 if abs(a["price"] - b["price"]) <= 0.012 * a["price"]:
                     b["dup"] = a["id"]
-                    a.setdefault("also", []).append({"portal": b["portal"], "url": b["url"]})
+                    if not any(x["portal"] == b["portal"] for x in a.get("also", [])):
+                        a.setdefault("also", []).append({"portal": b["portal"], "url": b["url"]})
                     a["first"] = min(a["first"], b["first"])
 
 
@@ -689,6 +705,7 @@ def build_web_data(db, geo):
             "stavMode": getattr(config, "STAV_MODE", "rozumny") if config.FILTROVAT_STAV else "vsetko",
         },
         "runs": db["runs"][-48:],
+        "seeded": db.get("seeded", ""),
         "items": out,
         "streets": streets,
     }
@@ -725,6 +742,8 @@ def main():
             text = f"{it['title']} {it.get('kind', '')} {it['desc'][:400]}"
             if not in_city(it["location"] or "") or not matches_type(text):
                 continue
+            if NOT_SALE.search(norm(it["title"])):
+                continue
             if it["price"] and (it["price"] > config.CENA_MAX or it["price"] < (config.CENA_MIN or 0)):
                 continue
             found[it["id"]] = it
@@ -751,7 +770,8 @@ def main():
             it["hist"] = [[NOW_ISO[:10], it["price"]]] if it.get("price") else []
             if iid not in seen:
                 new_ids.append(iid)
-        it["last"] = NOW_ISO
+        it["last"] = NOW_ISO[:10]
+        it["desc"] = (it.get("desc") or "")[:500]
         if not it.get("prec"):
             locate(it, geo)
         items[iid] = it
@@ -775,6 +795,7 @@ def main():
     db["updated"] = NOW_ISO
     for iid in new_ids:
         seen[iid] = NOW_ISO
+    db["items"] = dict(sorted(items.items()))
     save_json(DB_FILE, db)
     save_json(SEEN_FILE, seen, pretty=True)
     save_json(GEO_FILE, geo.c)
