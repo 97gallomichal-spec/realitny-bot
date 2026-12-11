@@ -532,6 +532,25 @@ class Geo:
                     return k, r
         return None, None
 
+    def road_at(self, lat, lon):
+        """Názov ulice na danom bode (spätné hľadanie v OpenStreetMap)."""
+        k = f"r|{lat:.5f},{lon:.5f}"
+        if k in self.c:
+            return self.c[k]
+        if self.calls >= getattr(config, "MAX_GEOKODOVANI_NA_BEH", 400):
+            return None
+        raw = fetch("https://nominatim.openstreetmap.org/reverse?" + urllib.parse.urlencode(
+            {"lat": lat, "lon": lon, "zoom": 17, "format": "jsonv2"}), delay=1.2, tries=3, ua=NOMINATIM_UA)
+        self.calls += 1
+        if raw is None:
+            return None
+        try:
+            road = (json.loads(raw).get("address") or {}).get("road") or ""
+        except Exception:
+            return None
+        self.c[k] = road
+        return road
+
     def district(self, d):
         k = "d|" + key(d)
         return k, self.query(k, {"q": f"Bratislava-{d}, Bratislava, Slovensko"})
@@ -608,7 +627,12 @@ def locate(it, geo):
                 p, dist = snap(g, gps[0], gps[1])
                 if p and dist < 400:  # GPS bod sedí k ulici -> daj byt na ulicu vedľa neho
                     pos = p
-            if not pos and gps:
+                else:  # iný úsek dlhej ulice, alebo zlý GPS bod? over spätne
+                    road = geo.road_at(gps[0], gps[1])
+                    want = street_variants(st)[0]
+                    if road and key(road)[:6] == key(want)[:6]:
+                        pos = (gps[0], gps[1])
+            if not pos and gps and not g:
                 pos = (gps[0], gps[1])
             if not pos and g:
                 h = int(hashlib.md5(it["id"].encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
@@ -630,7 +654,7 @@ def locate(it, geo):
     it.update(lat=None, lon=None, prec=None, skey=None)
 
 
-PLACE_VER = 2
+PLACE_VER = 4
 DETAIL_FIELDS = ["gps", "floor_d", "floors", "elevator", "construction", "year", "ownership"]
 
 # ── Vlastnosti z textu ──────────────────────────────────────────────────────
