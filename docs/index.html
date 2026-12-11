@@ -193,7 +193,7 @@ const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:'',neu:f
 const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([48.148,17.11],12);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'tiles-dark':'',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-const cluster=L.markerClusterGroup({maxClusterRadius:64,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:16,
+const cluster=L.markerClusterGroup({maxClusterRadius:z=>z>=16?26:z>=14?44:64,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:19,
   iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>byId[m.options.id]?.price).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
     return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+short(ms[0]):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
 map.addLayer(cluster);

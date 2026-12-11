@@ -295,6 +295,34 @@ def nn_page(page):
     return out, math.ceil(total / 30) if total else 0
 
 
+def nn_detail(url):
+    """Detail inzerátu: GPS bod, poschodie, výťah, konštrukcia, rok výstavby."""
+    raw = fetch(url, delay=1.5)
+    if not raw:
+        return None
+    t = _rsc(raw)
+    out = {}
+    m = re.search(r'"point":\{"latitude":"?([\d.]+)"?,"longitude":"?([\d.]+)"?(?:,"radius":(\d+))?', t)
+    if m:
+        out["gps"] = [round(float(m.group(1)), 6), round(float(m.group(2)), 6), int(m.group(3) or 0)]
+    k = t.find('"parameters":{"title"')
+    if k >= 0:
+        try:
+            par = _json_at(t, k + len('"parameters":'))
+        except Exception:
+            par = None
+        if isinstance(par, dict):
+            for src, dst in (("floor", "floor_d"), ("numberOfFloors", "floors"), ("hasElevator", "elevator"),
+                             ("construction", "construction"), ("yearOfConstruction", "year")):
+                v = par.get(src)
+                if v not in (None, "", "$undefined"):
+                    out[dst] = v
+            for a in par.get("attributes") or []:
+                if isinstance(a, dict) and a.get("label") == "Vlastníctvo":
+                    out["ownership"] = a.get("value")
+    return out
+
+
 # ── Portál: TopReality.sk ───────────────────────────────────────────────────
 # typy: garsónka 101, dvojgarsónka 108, 1-izb 102, 2-izb 103, 3-izb 104
 TR_TYPES = [101, 108, 102, 103]
@@ -419,7 +447,16 @@ def crawl(name, fn, known, full):
 
 
 # ── Geokódovanie (OpenStreetMap Nominatim) ──────────────────────────────────
+ABBR = [(r"\bčsl\.\s*|\bčs\.\s*", "Československých "), (r"\bnám\.\s*", "námestie "),
+        (r"\bgen\.\s*", "Generála "), (r"\bplk\.\s*", "Plukovníka "), (r"\bkpt\.\s*", "Kapitána "),
+        (r"\bsv\.\s*", "Svätého "), (r"\bnábr\.\s*", "nábrežie "), (r"\bdr\.\s*", "Doktora "),
+        (r"\bprof\.\s*", "Profesora "), (r"\bm\.\s*r\.\s*", "Milana Rastislava "),
+        (r"\bj\.\s*", ""), (r"\bul\.\s*", "")]
+
+
 def street_variants(st):
+    for rx, rep in ABBR:
+        st = re.sub(rx, rep, st, flags=re.I)
     st = re.sub(r"\s+(ulici|ulica|ul\.?|ulicu)$", "", st.strip(), flags=re.I)
     st = re.sub(r"\s+\d+[A-Za-z]?(/\w+)?$", "", st).strip()
     out = [st]
@@ -500,6 +537,58 @@ class Geo:
         return k, self.query(k, {"q": f"Bratislava-{d}, Bratislava, Slovensko"})
 
 
+def _lines(g):
+    if not g:
+        return []
+    t, c = g.get("type"), g.get("coordinates")
+    if t == "LineString":
+        return [c]
+    if t == "MultiLineString":
+        return c
+    if t == "Polygon":
+        return [c[0]]
+    if t == "MultiPolygon":
+        return [p[0] for p in c]
+    return []
+
+
+def _seglen(a, b):
+    return math.hypot((b[0] - a[0]) * 0.67, b[1] - a[1])  # lon škálovaná na 48° šírky
+
+
+def point_along(g, frac):
+    """Bod v danom zlomku dĺžky ulice (rozostúpi byty po ulici)."""
+    segs = [(a, b) for l in _lines(g) for a, b in zip(l, l[1:])]
+    total = sum(_seglen(a, b) for a, b in segs)
+    if not total:
+        return None
+    goal = total * (0.08 + 0.84 * frac)
+    for a, b in segs:
+        L = _seglen(a, b)
+        if goal <= L:
+            f = goal / L if L else 0
+            return a[1] + (b[1] - a[1]) * f, a[0] + (b[0] - a[0]) * f
+        goal -= L
+    a = segs[-1][1]
+    return a[1], a[0]
+
+
+def snap(g, lat, lon):
+    """Najbližší bod na ulici k GPS bodu z inzerátu."""
+    best, bd = None, 9e9
+    for l in _lines(g):
+        for a, b in zip(l, l[1:]):
+            ax, ay, bx, by = a[0] * 0.67, a[1], b[0] * 0.67, b[1]
+            px, py = lon * 0.67, lat
+            dx, dy = bx - ax, by - ay
+            f = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy or 1)))
+            qx, qy = ax + f * dx, ay + f * dy
+            d = math.hypot(px - qx, py - qy)
+            if d < bd:
+                bd, best = d, (qy, qx / 0.67)
+    return best, bd * 111000
+
+
 def _jitter(seed, r):
     h = int(hashlib.md5(seed.encode()).hexdigest()[:8], 16)
     ang = (h % 3600) / 3600 * 2 * math.pi
@@ -508,13 +597,30 @@ def _jitter(seed, r):
 
 
 def locate(it, geo):
+    gps = it.get("gps")
     st = (it.get("street") or "").strip()
     if st and len(st) > 2 and not norm(st).startswith(("bratislava", "okres")):
         k, r = geo.street(st, it.get("district"))
         if r:
-            dy, dx = _jitter(it["id"], 0.00025)
-            it.update(lat=round(r["lat"] + dy, 6), lon=round(r["lon"] + dx, 6), prec="ulica", skey=k)
+            g = r.get("g")
+            pos = None
+            if gps and g:
+                p, dist = snap(g, gps[0], gps[1])
+                if p and dist < 400:  # GPS bod sedí k ulici -> daj byt na ulicu vedľa neho
+                    pos = p
+            if not pos and gps:
+                pos = (gps[0], gps[1])
+            if not pos and g:
+                h = int(hashlib.md5(it["id"].encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+                pos = point_along(g, h)
+            if not pos:
+                dy, dx = _jitter(it["id"], 0.00025)
+                pos = (r["lat"] + dy, r["lon"] + dx)
+            it.update(lat=round(pos[0], 6), lon=round(pos[1], 6), prec="ulica", skey=k)
             return
+    if gps and gps[2] <= 500:
+        it.update(lat=gps[0], lon=gps[1], prec="ulica", skey=None)
+        return
     if it.get("district"):
         k, r = geo.district(it["district"])
         if r:
@@ -523,6 +629,9 @@ def locate(it, geo):
             return
     it.update(lat=None, lon=None, prec=None, skey=None)
 
+
+PLACE_VER = 2
+DETAIL_FIELDS = ["gps", "floor_d", "floors", "elevator", "construction", "year", "ownership"]
 
 # ── Vlastnosti z textu ──────────────────────────────────────────────────────
 WARN = [
@@ -553,7 +662,10 @@ def enrich(it):
     if it.get("private"):
         it["plus"] = sorted(set(it["plus"]) | {"bez RK"})
     m = re.search(r"\b(\d{1,2})\s*\.\s*(?:poschod|posch|p\.|nadzem)", t) or re.search(r"\bposchodie\s*:?\s*(\d{1,2})\b", t)
-    it["floor"] = int(m.group(1)) if m else (0 if re.search(r"prizem", t) else None)
+    if isinstance(it.get("floor_d"), int):
+        it["floor"] = it["floor_d"]
+    else:
+        it["floor"] = int(m.group(1)) if m else (0 if re.search(r"prizem", t) else None)
     if it["floor"] == 0 or re.search(r"suterenn\w* byt|byt v suterene|prizemn\w* byt|byt (?:je )?na prizemi", t):
         it["warn"].insert(0, "prízemie/suterén")
     if it.get("price") and it["price"] < getattr(config, "CENA_MIN_ROZUMNA", 30000):
@@ -681,7 +793,8 @@ def send_email(new_listings, site_url):
 # ── Dáta pre stránku ────────────────────────────────────────────────────────
 WEB_FIELDS = ["id", "portal", "url", "title", "price", "area", "ppm", "rooms", "floor", "cond",
               "street", "district", "lat", "lon", "prec", "skey", "image", "warn", "plus",
-              "private", "seller", "first", "gone", "hist", "also"]
+              "private", "seller", "first", "gone", "hist", "also",
+              "floors", "elevator", "construction", "year", "ownership"]
 
 
 def build_web_data(db, geo):
@@ -754,7 +867,6 @@ def main():
 
     new_ids = []
     for iid, it in found.items():
-        enrich(it)
         old = items.get(iid)
         if old:
             it["first"] = old.get("first", NOW_ISO)
@@ -762,8 +874,11 @@ def main():
             if it.get("price") and (not hist or hist[-1][1] != it["price"]):
                 hist.append([NOW_ISO[:10], it["price"]])
             it["hist"] = hist
-            if old.get("prec") and old.get("street") == it.get("street"):
-                for k in ("lat", "lon", "prec", "skey"):
+            for k in DETAIL_FIELDS + ["detail"]:
+                if k in old and k not in it:
+                    it[k] = old[k]
+            if old.get("prec") and old.get("street") == it.get("street") and old.get("placed") == PLACE_VER:
+                for k in ("lat", "lon", "prec", "skey", "placed"):
                     it[k] = old.get(k)
         else:
             it["first"] = seen.get(iid, NOW_ISO)
@@ -772,9 +887,28 @@ def main():
                 new_ids.append(iid)
         it["last"] = NOW_ISO[:10]
         it["desc"] = (it.get("desc") or "")[:500]
-        if not it.get("prec"):
-            locate(it, geo)
+        enrich(it)
         items[iid] = it
+
+    # detaily z nehnutelnosti.sk (GPS, poschodie…) – postupne, max N za beh
+    todo = [i for i in items.values() if i["portal"] == "nehnutelnosti" and not i.get("detail")
+            and not i.get("gone")]
+    todo.sort(key=lambda i: i.get("first", ""), reverse=True)
+    for i in todo[:getattr(config, "MAX_DETAILOV_NA_BEH", 150)]:
+        d = nn_detail(i["url"])
+        if d is None:
+            continue
+        i.update(d)
+        i["detail"] = NOW_ISO[:10]
+        i["placed"] = None
+        enrich(i)
+    log(f"   detailov z nehnutelnosti.sk: {min(len(todo), getattr(config, 'MAX_DETAILOV_NA_BEH', 150))}")
+    # znovu rozmiestni byty, ktoré ešte nemajú polohu podľa aktuálnej verzie
+    for i in items.values():
+        if i.get("placed") != PLACE_VER and not i.get("gone"):
+            locate(i, geo)
+            if i.get("prec"):
+                i["placed"] = PLACE_VER
 
     # zmiznuté inzeráty (len po kompletnom prejdení portálu)
     for iid, it in list(items.items()):
