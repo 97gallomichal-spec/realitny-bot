@@ -83,14 +83,26 @@ STAV_POVODNY = [
     r"p[oô]vodn[yý]",
 ]
 
-# Koľko strán z každého portálu prejsť (1 strana = najnovšie inzeráty).
-# Pre hodinového bota stačí málo strán — nové pribúdajú navrchu.
+# Koľko strán z každého portálu prejsť pri RÝCHLEJ kontrole (každú hodinu).
+# Portály sú zoradené od najnovších, bot skončí skôr, keď už nevidí nič nové.
 MAX_STRAN = 3
+
+# Raz za toľko hodín prejde bot portály CELÉ (zistí aj zmeny cien a zmiznuté byty).
+PLNY_ZBER_KAZDYCH_HODIN = 6
+MAX_STRAN_PLNY = 120
+
+# Koľko nových ulíc smie bot za jeden beh dohľadať na mape (OpenStreetMap).
+MAX_GEOKODOVANI_NA_BEH = 400
+
+# Adresa stránky s mapou (do e-mailu sa dáva odkaz).
+STRANKA_URL = "https://97gallomichal-spec.github.io/realitny-bot/"
 
 # Ktoré portály sú zapnuté
 PORTALY = {
-    "bazos": True,
     "nehnutelnosti": True,
-    "reality": True,
-    "topreality": False,   # zatiaľ vypnuté (treba doladiť správnu adresu)
+    "topreality": True,
+    "bazos": True,
+    # reality.sk patrí tej istej firme ako nehnutelnosti.sk a má tie isté
+    # inzeráty — zapnutie by prinieslo len duplicity.
+    "reality": False,
 }

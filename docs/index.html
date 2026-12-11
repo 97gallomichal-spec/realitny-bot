@@ -1,383 +1,333 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Realitný bot — byty Bratislava</title>
+<title>Byty v Bratislave · mapa</title>
+<meta name="description" content="Realitný bot: byty na predaj v Bratislave z nehnutelnosti.sk, TopReality a Bazoša na jednej mape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin:0;
-         background:#0f172a; color:#e2e8f0; }
-  header { padding:18px 20px; background:#1e293b; position:sticky; top:0; z-index:5;
-           box-shadow:0 2px 10px rgba(0,0,0,.3); }
-  h1 { margin:0 0 4px; font-size:19px; }
-  .meta { color:#94a3b8; font-size:13px; }
-  /* cenový slider */
-  .filter { margin-top:14px; max-width:520px; }
-  .filter .vals { display:flex; justify-content:space-between; font-weight:700;
-                  color:#fff; font-size:15px; margin-bottom:6px; }
-  .slider { position:relative; height:34px; }
-  .slider .base { position:absolute; top:14px; left:0; right:0; height:6px;
-                  background:#334155; border-radius:6px; }
-  .slider .fill { position:absolute; top:14px; height:6px; background:#16a34a; border-radius:6px; }
-  .slider input[type=range] { position:absolute; top:6px; left:0; width:100%; margin:0;
-       -webkit-appearance:none; background:none; pointer-events:none; height:22px; }
-  .slider input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto;
-       width:22px; height:22px; border-radius:50%; background:#16a34a; border:3px solid #0f172a;
-       cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.5); }
-  .slider input[type=range]::-moz-range-thumb { pointer-events:auto; width:18px; height:18px;
-       border-radius:50%; background:#16a34a; border:3px solid #0f172a; cursor:pointer; }
-  .filter .row2 { display:flex; align-items:center; gap:10px; margin-top:8px;
-                  color:#94a3b8; font-size:13px; flex-wrap:wrap; }
-  .filter .count { color:#fff; font-weight:700; }
-  .grid { display:grid; gap:14px; padding:18px;
-          grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
-  .card { background:#1e293b; border-radius:14px; overflow:hidden; text-decoration:none;
-          color:inherit; border:1px solid #334155; transition:transform .12s, border-color .12s; }
-  .card:hover { transform:translateY(-3px); border-color:#64748b; }
-  .card.is-new { border-color:#16a34a; box-shadow:0 0 0 1px #16a34a; }
-  .card.hidden { display:none; }
-  .thumb { position:relative; aspect-ratio:4/3; background:#0f172a; }
-  .thumb img { width:100%; height:100%; object-fit:cover; }
-  .noimg { display:flex; align-items:center; justify-content:center; height:100%;
-           color:#475569; font-size:13px; }
-  .badge.new { position:absolute; top:8px; left:8px; background:#16a34a; color:#fff;
-               font-size:11px; font-weight:700; padding:3px 8px; border-radius:20px; }
-  .body { padding:12px; }
-  .price { font-size:18px; font-weight:800; color:#fff; }
-  .title { font-size:14px; margin:4px 0; line-height:1.3; max-height:2.6em; overflow:hidden; }
-  .loc { font-size:12px; color:#94a3b8; }
-  .tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
-  .tag { font-size:11px; color:#fff; padding:2px 8px; border-radius:20px; }
-  .tag.portal { background:#334155; }
-  .empty { padding:40px; text-align:center; color:#94a3b8; }
+/* VOICE  everyday tool: hľadanie bytu, rýchlo a prehľadne
+   IDEA   mestský plán Bratislavy s cenovkami prilepenými na uliciach (ako mapa na Bookingu)
+   PICTURE samotná mapa so špendlíkmi-cenovkami; vybraný byt zvýrazní celú svoju ulicu
+   COLOUR biela, atramentová, dunajská modrá na vybrané, bratislavská červená na nové
+   TYPE   Figtree 800 na ceny, 400–600 na text
+   LAYOUT laptop: filtre hore, zoznam 420px vľavo, mapa zvyšok; mobil: mapa/zoznam prepínač */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121418);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5d6673,#9aa3ae);
+--line:light-dark(#e3e6ea,#2a2f37);--soft:light-dark(#f4f6f8,#1b1f25);--blue:light-dark(#1757c9,#6ea1ff);
+--red:light-dark(#d4202c,#ff5a63);--green:light-dark(#0f7a3e,#4fd08a);--amber:light-dark(#a35c00,#f0b45a);
+--pin:light-dark(#ffffff,#22262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--blue)}
+header{display:flex;align-items:center;gap:16px;padding:12px max(16px,2vw);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;margin-right:auto}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:4px}
+.stats{display:flex;gap:18px;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:19px;color:var(--ink);font-weight:800;white-space:nowrap}
+.filters{display:flex;gap:8px;align-items:center;padding:10px max(16px,2vw);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.filters>*{flex:none}
+.grp{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chip{border:0;background:var(--bg);padding:0 12px;height:38px;cursor:pointer;white-space:nowrap;border-right:1px solid var(--line)}
+.grp .chip:last-child{border-right:0}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tgl{border:1px solid var(--line);border-radius:10px;background:var(--bg);height:38px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.tgl[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);font-weight:600}
+select,input[type=search]{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+input[type=search]{width:170px}
+.price{display:flex;align-items:center;gap:10px;padding:0 6px}
+.price label{font-size:13px;color:var(--mute);white-space:nowrap}
+.price output{font-weight:700;white-space:nowrap;min-width:84px;text-align:right}
+input[type=range]{width:150px;accent-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min-height:0}
+#list{overflow-y:auto;border-right:1px solid var(--line);background:var(--soft)}
+.lhead{position:sticky;top:0;z-index:2;background:var(--soft);display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.lhead b{margin-right:auto}
+.card{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--bg);cursor:pointer;position:relative}
+.card:hover{background:color-mix(in srgb,var(--blue) 5%,var(--bg))}
+.card.sel{box-shadow:inset 4px 0 0 var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
+.card.gone{opacity:.55}
+.ph{width:118px;height:96px;border-radius:9px;background:var(--soft) center/cover no-repeat;position:relative;overflow:hidden}
+.ph span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.badge{position:absolute;top:6px;left:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--red);color:#fff}
+.badge.drop{background:var(--green);top:auto;bottom:6px}
+.cp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cp b{font-size:19px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.cp s{color:var(--mute);font-size:13px;white-space:nowrap}
+.ppm{font-size:13px;color:var(--mute);white-space:nowrap}
+.cheap{color:var(--green);font-weight:600}.dear{color:var(--amber);font-weight:600}
+.ct{font-size:14px;line-height:1.3;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl{font-size:13px;color:var(--mute)}
+.cl i{font-style:normal;color:var(--amber)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:12px;padding:1px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.w{border-color:color-mix(in srgb,var(--amber) 45%,var(--line));color:var(--amber)}
+.tag.c-povodny{border-color:color-mix(in srgb,var(--green) 45%,var(--line));color:var(--green)}
+.acts{position:absolute;top:8px;right:8px;display:flex;gap:2px}
+.acts button{width:34px;height:34px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--mute);font-size:17px}
+.acts button:hover{background:var(--soft);color:var(--ink)}
+.acts button[aria-pressed=true]{color:var(--red)}
+.more{display:block;margin:14px auto 24px;height:42px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.empty{padding:40px 24px;text-align:center;color:var(--mute)}
+#map{min-height:0;background:var(--soft)}
+.pin{background:var(--pin);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;padding:3px 7px;font:700 13px/1.2 Figtree,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);transform:translate(-50%,-100%);position:absolute;left:0;top:0}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--pin)}
+.pin.new{background:var(--red);color:#fff;border-color:var(--red)}.pin.new::after{border-top-color:var(--red)}
+.pin.fav{box-shadow:0 0 0 2px var(--red),0 1px 4px rgba(0,0,0,.25)}
+.pin.approx{border-style:dashed;background:color-mix(in srgb,var(--pin) 82%,transparent)}
+.pin.sel{background:var(--blue);color:#fff;border-color:var(--blue);z-index:1000;transform:translate(-50%,-100%) scale(1.15)}.pin.sel::after{border-top-color:var(--blue)}
+.pin.gone{opacity:.5;text-decoration:line-through}
+.leaflet-div-icon{background:none;border:0}
+.clu{background:var(--ink);color:var(--bg);border-radius:50%;display:grid;place-items:center;font:800 14px Figtree,sans-serif;box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 18%,transparent)}
+.clu small{display:block;font-size:10px;font-weight:600;opacity:.8;margin-top:-3px}
+.leaflet-popup-content-wrapper{border-radius:12px;background:var(--bg);color:var(--ink)}
+.leaflet-popup-tip{background:var(--bg)}
+.leaflet-popup-content{margin:12px;width:250px!important;font:14px/1.4 Figtree,sans-serif}
+.pop img{width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px;background:var(--soft)}
+.pop b{font-size:18px}
+.pop .open{display:inline-block;margin-top:8px;font-weight:700}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
+.mtoggle{display:none}
+.boundsbar{position:absolute;z-index:500;top:12px;left:50%;transform:translateX(-50%)}
+.mapwrap{position:relative;min-height:0;display:flex}
+.mapwrap #map{flex:1}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr)}
+ #list,.mapwrap{grid-area:1/1}
+ body.showmap #list{visibility:hidden}
+ body:not(.showmap) .mapwrap{visibility:hidden}
+ .mtoggle{display:block;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2000;height:46px;padding:0 22px;border-radius:23px;border:0;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+ .stats{display:none}
+ h1{font-size:19px}
+}
+@media(max-width:600px){.card{grid-template-columns:96px minmax(0,1fr)}.ph{width:96px;height:84px}input[type=search]{width:130px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div class="loading" id="loading">Načítavam byty…</div>
 <header>
-  <h1>🏠 Realitný bot — byty v Bratislave</h1>
-  <div class="meta">Aktualizované: 10.12.2026 23:58 UTC · Spolu: 21 · Bazoš: 21 · Nehnuteľnosti.sk: 3 · Reality.sk: 1</div>
-
-  <div class="filter">
-    <div class="vals"><span id="lblMin">0 €</span><span id="lblMax">200,000 €</span></div>
-    <div class="slider">
-      <div class="base"></div><div class="fill" id="fill"></div>
-      <input type="range" id="rMin" min="0" max="250000" step="5000" value="0">
-      <input type="range" id="rMax" min="0" max="250000" step="5000" value="200000">
-    </div>
-    <div class="row2">
-      <label><input type="checkbox" id="dohodou" checked> zahrnúť „cena dohodou"</label>
-      <span>·</span>
-      <span>zobrazené: <span class="count" id="count">21</span></span>
-    </div>
+  <h1>Byty v Bratislave<small id="upd">&nbsp;</small></h1>
+  <div class="stats">
+    <div><b id="sCount">–</b>zobrazených</div>
+    <div><b id="sNew">–</b>nových za 24 h</div>
+    <div><b id="sPpm">–</b>medián €/m²</div>
   </div>
 </header>
-
-<div class="grid" id="grid">
-    <a class="card is-new" data-price="119000" href="https://www.nehnutelnosti.sk/detail/JutQ_mITDjg/valen-utulny-1izbovy-byt-s-investicnym-potencialom-ba-ii" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/uZlThVgYd_fss?st=en_6K1RMGOXpujNZVAuIi6VKQYU9qWwOoJOPtfHjXf8&amp;ts=1791894710&amp;e=0" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">119 000 €</div>
-        <div class="title">Valen utulny 1izbovy byt s investicnym potencialom ba ii</div>
-        <div class="loc">Bratislava-Podunajské Biskupice</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Nehnuteľnosti.sk</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="154900" href="https://reality.bazos.sk/inzerat/198378121/predaj-garsonka-s-parkovacim-miestom.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/121/198378121.jpg" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">154 900 €</div>
-        <div class="title">Predaj garsónka s parkovacím miestom</div>
-        <div class="loc">Bratislava 850 00</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="194900" href="https://reality.bazos.sk/inzerat/198378848/pripravujeme-do-ponuky-2-izbovy-byt-na-predaj-v-oblubenej-l.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/848/198378848.jpg?t=1796901721" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">194 900 €</div>
-        <div class="title">PRIPRAVUJEME DO PONUKY: 2-izbový byt na predaj v obľúbenej l</div>
-        <div class="loc">Bratislava 841 04</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="159000" href="https://reality.bazos.sk/inzerat/198378918/zariadeny-1-izbovy-byt-na-ulici-rovniankova-v-bratislave.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/918/198378918.jpg" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">159 000 €</div>
-        <div class="title">Zariadený 1 izbový byt na ulici Rovniankova v Bratislave</div>
-        <div class="loc">Bratislava 851 02</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="214900" href="https://reality.bazos.sk/inzerat/198379717/2-izbovy-byt-s-velkou-loggiou-a-potencialom-na-25-izby.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/717/198379717.jpg" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">214 900 €</div>
-        <div class="title">2-izbový byt s veľkou loggiou a potenciálom na 2,5 izby</div>
-        <div class="loc">Bratislava 821 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="159000" href="https://reality.bazos.sk/inzerat/198394095/predaj-2-gars-vilova-ul-v-nadstavbe-z-r-2013.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/095/198394095.jpg?t=1796923351" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">159 000 €</div>
-        <div class="title">Predaj 2 gars. Vilová ul. v nadstavbe z r. 2013</div>
-        <div class="loc">Bratislava 851 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card is-new" data-price="187500" href="https://reality.bazos.sk/inzerat/198400513/velkorysy-2-izbovy-byt-53-m-velke-izby-ticha-lokalita.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/513/198400513.jpg" loading="lazy" alt=""><span class="badge new">NOVÉ</span></div>
-      <div class="body">
-        <div class="price">187 500 €</div>
-        <div class="title">VEĽKORYSÝ 2-IZBOVÝ BYT | 53 m² | VEĽKÉ IZBY, TICHÁ LOKALITA</div>
-        <div class="loc">Bratislava 821 06</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="244000" href="https://reality.bazos.sk/inzerat/198363680/velky-2-izb-byt-ul-nezabudkovaoblubena-cast-ruzinova.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/680/198363680.jpg" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">244 000 €</div>
-        <div class="title">Veľký 2-izb. byt ul. Nezábudková,obľúbená časť Ružinova</div>
-        <div class="loc">Bratislava 821 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="207000" href="https://reality.bazos.sk/inzerat/198371056/vymena-2-izbovy-byt-v-tt-za-podobny-byt-lokalita-v-ba.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/056/198371056.jpg" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">207 000 €</div>
-        <div class="title">Výmena  2-izbový byt v TT, za podobný byt( 1-izbový ) v BA.</div>
-        <div class="loc">Bratislava 811 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#16a34a">Pôvodný stav</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="229900" href="https://reality.bazos.sk/inzerat/198359663/na-predaj-2-izb-byt-60-m-zariadeny-obchodna-ul-c-72-s.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/663/198359663.jpg" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">229 900 €</div>
-        <div class="title">Na predaj 2-izb. byt 60 m², zariadený, Obchodná ul. č. 72, S</div>
-        <div class="loc">Bratislava 811 06</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="134999" href="https://reality.bazos.sk/inzerat/198360137/na-predaj-garsonka-karlova-ves-jana-stanislava.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/137/198360137.jpg?t=1796828170" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">134 999 €</div>
-        <div class="title">NA PREDAJ - GARSÓNKA KARLOVA VES, JANA STANISLAVA</div>
-        <div class="loc">Bratislava 841 04</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="159500" href="https://reality.bazos.sk/inzerat/198361209/na-predaj-1izbovy-byt-s-moznostou-upravy-na-2izbovy-v-dubr.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/209/198361209.jpg" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">159 500 €</div>
-        <div class="title">Na predaj 1.Izbový byt s možnosťou úpravy na 2.Izbový v Dúbr</div>
-        <div class="loc">Bratislava 841 02</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="158000" href="https://reality.bazos.sk/inzerat/198322933/nuerapredaj-1i-so-samostatnou-kuchynou-3491-m2-holicska.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/933/198322933.jpg?t=1796731716" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">158 000 €</div>
-        <div class="title">NUERA︱PREDAJ 1i so samostatnou kuchyňou 34,91 m2, Holíčska,</div>
-        <div class="loc">Bratislava 851 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="225000" href="https://reality.bazos.sk/inzerat/198190406/2-izbovy-bytpovodny-stavruzinov63m2.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/406/198190406.jpg?t=1796391264" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">225 000 €</div>
-        <div class="title">2-IZBOVÝ BYT,PÔVODNÝ STAV,RUŽINOV,63m2</div>
-        <div class="loc">Bratislava 821 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#16a34a">Pôvodný stav</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="219000" href="https://reality.bazos.sk/inzerat/198138650/svetla-dvojgarzonka-deluxe-s-krasnym-vyhladom-na-lenardovej.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/650/198138650.jpg?t=1796237321" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">219 000 €</div>
-        <div class="title">Svetlá dvojgarzónka Deluxe s krásnym výhľadom na Lenardovej</div>
-        <div class="loc">Bratislava 851 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="213900" href="https://reality.bazos.sk/inzerat/198109455/stylovy-kompletne-zariadeny-2izb-byt-s-loggiou-a-parkovanim.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/455/198109455.jpg?t=1796639259" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">213 900 €</div>
-        <div class="title">Štýlový kompletne zariadený 2izb byt s loggiou a parkovaním</div>
-        <div class="loc">Bratislava 821 01</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="189000" href="https://reality.bazos.sk/inzerat/197966408/bosen-2-izbovy-byt-na-predaj-v-devinskej-novej-vsi.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/408/197966408.jpg?t=1796042979" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">189 000 €</div>
-        <div class="title">BOSEN |2 izbový byt na predaj v Devínskej Novej Vsi</div>
-        <div class="loc">Bratislava 841 08</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="214999" href="https://reality.bazos.sk/inzerat/197932462/pekny-2i-byt-v-tichej-lokalite-dubravky.php" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://www.bazos.sk/img/1t/462/197932462.jpg?t=1796374185" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">214 999 €</div>
-        <div class="title">Na predaj pekný 2 izbový byt v pokojnej lokalite Dúbravky</div>
-        <div class="loc">Bratislava 841 02</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Bazoš</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="" href="https://www.nehnutelnosti.sk/detail/JuotpShMRuU/herrys-na-predaj-2-izbovy-byt-na-8-poschodi-s-krasnym-vyhladom-downtown-yards" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/QwmWB7esU_fss?st=_HDLfWUxk3xFAr4syNc_mncnZkw_LmYV5tgXh61Uel8&amp;ts=1794987046&amp;e=0" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">900</div>
-        <div class="title">Herrys na predaj 2 izbovy byt na 8 poschodi s krasnym vyhladom downtown yards</div>
-        <div class="loc">Bratislava-Ružinov</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Nehnuteľnosti.sk</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="95000" href="https://www.reality.sk/byty/na-predaj-byt-2-garsonka-investicna-prilezitost/JupQ_Gb55nI/" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://img.unitedclassifieds.sk/foto/MjY4eDIwNi9maWx0ZXJzOnF1YWxpdHkoODApOndhdGVybWFyayhqdWwvejYyY1VHQW41X2ZzcywtNSwtNSw1MCwzMCwzMCkvanVs/CmtxrhQrj_fss?st=qcSDt1y4K1oy9Kfn4fDdGki37JPN0HjK9o_pAG5DtFY&amp;amp;ts=1791978538&amp;amp;e=0" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">95 000 €</div>
-        <div class="title">Na predaj byt|2-GARSÓNKA| INVESTIČNÁ PRÍLEŽITOSŤ</div>
-        <div class="loc">Bratislava</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Reality.sk</span>
-        </div>
-      </div>
-    </a>
-
-    <a class="card" data-price="92000" href="https://www.nehnutelnosti.sk/detail/JupQ_Gb55nI/2-garsonka-42-m2-investicna-prilezitost" target="_blank" rel="noopener">
-      <div class="thumb"><img src="https://img.nehnutelnosti.sk/foto/Zml0LWluLzgwMHgyMDAwL2ZpbHRlcnM6cXVhbGl0eSg4MCk6Zm9ybWF0KHdlYnApL2p1bA==/CmtxrhQrj_fss?st=MNNIvqhdfs2_3yXn1C0_IWOkYEa0PKENjT-qTkooXw8&amp;ts=1791978538&amp;e=0" loading="lazy" alt=""></div>
-      <div class="body">
-        <div class="price">92 000 €</div>
-        <div class="title">2 garsonka 42 m2 investicna prilezitost</div>
-        <div class="loc">Bratislava-Vrakuňa</div>
-        <div class="tags">
-          <span class="tag" style="background:#6b7280">Stav neuvedený</span>
-          <span class="tag portal">Nehnuteľnosti.sk</span>
-        </div>
-      </div>
-    </a></div>
-
+<div class="filters" role="toolbar" aria-label="Filtre">
+  <div class="price">
+    <label for="pMax">Cena do</label>
+    <input type="range" id="pMax" min="50000" max="250000" step="5000">
+    <output id="pMaxO"></output>
+  </div>
+  <div class="grp" id="fRooms" aria-label="Izby">
+    <button class="chip" data-v="0" aria-pressed="true">Garsónka</button>
+    <button class="chip" data-v="1" aria-pressed="true">1-izb.</button>
+    <button class="chip" data-v="2" aria-pressed="true">2-izb.</button>
+    <button class="chip" data-v="x" aria-pressed="true">iné</button>
+  </div>
+  <div class="grp" id="fCond" aria-label="Stav">
+    <button class="chip" data-v="povodny">Pôvodný</button>
+    <button class="chip" data-v="neznamy">Neuvedený</button>
+    <button class="chip" data-v="rekonstruovany">Zrekonštr.</button>
+    <button class="chip" data-v="novostavba">Novostavba</button>
+  </div>
+  <select id="fDist" aria-label="Mestská časť"><option value="">Celá Bratislava</option></select>
+  <button class="tgl" id="fNew" aria-pressed="false">Len nové (7 dní)</button>
+  <button class="tgl" id="fDrop" aria-pressed="false">Zlacnené</button>
+  <button class="tgl" id="fPriv" aria-pressed="false">Bez RK</button>
+  <button class="tgl" id="fFav" aria-pressed="false">★ Obľúbené</button>
+  <button class="tgl" id="fHidden" aria-pressed="false">Skryté</button>
+  <input type="search" id="fQ" placeholder="Ulica, slovo…" aria-label="Hľadať">
+</div>
+<main>
+  <section id="list" aria-label="Zoznam bytov">
+    <div class="lhead"><b id="lCount"></b>
+      <label for="sort" class="cl">Zoradiť</label>
+      <select id="sort">
+        <option value="new">Najnovšie</option>
+        <option value="price">Najlacnejšie</option>
+        <option value="ppm">Najnižšia €/m²</option>
+        <option value="deal">Najvýhodnejšie v štvrti</option>
+        <option value="area">Najväčšie</option>
+      </select>
+    </div>
+    <div id="cards"></div>
+  </section>
+  <div class="mapwrap">
+    <div id="map" aria-label="Mapa"></div>
+    <button class="tgl boundsbar" id="fBounds" aria-pressed="false">Len byty vo výreze mapy</button>
+  </div>
+</main>
+<button class="mtoggle" id="mt">Mapa</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script>
-(function() {
-  var rMin = document.getElementById('rMin'), rMax = document.getElementById('rMax');
-  if (!rMin) return;
-  var lblMin = document.getElementById('lblMin'), lblMax = document.getElementById('lblMax');
-  var fill = document.getElementById('fill'), countEl = document.getElementById('count');
-  var dohodou = document.getElementById('dohodou');
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
-  var MIN = 0, MAX = 250000;
-  function fmt(n) { return n.toLocaleString('sk-SK').replace(/\u00a0/g,' ') + ' €'; }
-  function apply() {
-    var lo = parseInt(rMin.value, 10), hi = parseInt(rMax.value, 10);
-    if (lo > hi) { var t = lo; lo = hi; hi = t; }
-    lblMin.textContent = fmt(lo); lblMax.textContent = fmt(hi);
-    fill.style.left = ((lo - MIN) / (MAX - MIN) * 100) + '%';
-    fill.style.right = (100 - (hi - MIN) / (MAX - MIN) * 100) + '%';
-    var shown = 0;
-    cards.forEach(function(c) {
-      var p = c.getAttribute('data-price');
-      var vis;
-      if (p === '' || p === null) { vis = dohodou.checked; }
-      else { var v = parseInt(p, 10); vis = (v >= lo && v <= hi); }
-      c.classList.toggle('hidden', !vis);
-      if (vis) shown++;
-    });
-    countEl.textContent = shown;
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>v?Math.round(v).toLocaleString('sk-SK')+' €':'Cena dohodou';
+const short=v=>!v?'?':v>=1e6?(v/1e6).toFixed(2).replace('.',',')+' M':Math.round(v/1000)+' k';
+const PORT={nehnutelnosti:'Nehnuteľnosti',topreality:'TopReality',bazos:'Bazoš'};
+const COND={povodny:'Pôvodný stav',neznamy:'Stav neuvedený',rekonstruovany:'Zrekonštruovaný',novostavba:'Novostavba'};
+const ROOMS=r=>r===0?'Garsónka':r===1.5?'Dvojgarsónka':r?r+'-izb.':'';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('rb:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('rb:'+k,JSON.stringify(v))}catch{}}};
+let D=null, items=[], byId={}, med={}, shown=[], limit=60, sel=null, streetLayer=null;
+const fav=new Set(store.get('fav',[])), hid=new Set(store.get('hid',[]));
+const lastVisit=store.get('visit',null);
+const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:'',neu:false,drop:false,priv:false,fav:false,hidden:false,q:'',sort:'new',bounds:false},store.get('filters',{}));
+
+const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([48.148,17.11],12);
+const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark?'dark_all':'voyager'}/{z}/{x}/{y}{r}.png`,{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+const cluster=L.markerClusterGroup({maxClusterRadius:48,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:16,
+  iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>byId[m.options.id]?.price).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
+    return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>od ${short(ms[0])}</small></div></div>`,className:'',iconSize:[s,s]})}});
+map.addLayer(cluster);
+const markers={};
+
+function isNew(i,days){return (Date.now()-Date.parse(i.first))/864e5<=days}
+function dropPct(i){const h=i.hist||[];if(h.length<2)return 0;const mx=Math.max(...h.map(x=>x[1]));return i.price&&mx>i.price?Math.round((1-i.price/mx)*100):0}
+function roomKey(r){return r===0||r===1.5?'0':r===1?'1':r===2?'2':'x'}
+function deal(i){const m=med[i.district];return i.ppm&&m?Math.round((i.ppm/m-1)*100):null}
+
+function pass(i){
+  if(F.hidden)return hid.has(i.id);
+  if(hid.has(i.id))return false;
+  if(F.fav&&!fav.has(i.id))return false;
+  if(F.pMax&&i.price&&i.price>F.pMax)return false;
+  if(!F.rooms.includes(roomKey(i.rooms)))return false;
+  if(F.cond&&!F.cond.includes(i.cond||'neznamy'))return false;
+  if(F.dist&&i.district!==F.dist)return false;
+  if(F.neu&&!isNew(i,7))return false;
+  if(F.drop&&!dropPct(i))return false;
+  if(F.priv&&!i.private)return false;
+  if(F.q){const t=(i.title+' '+(i.street||'')+' '+(i.district||'')+' '+(i.desc||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if(!F.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/\s+/).every(w=>t.includes(w)))return false}
+  return !i.gone;
+}
+const SORTS={new:(a,b)=>b.first.localeCompare(a.first),price:(a,b)=>(a.price||9e9)-(b.price||9e9),ppm:(a,b)=>(a.ppm||9e9)-(b.ppm||9e9),
+  deal:(a,b)=>(deal(a)??99)-(deal(b)??99),area:(a,b)=>(b.area||0)-(a.area||0)};
+
+function pinHtml(i){const c=['pin'];if(isNew(i,1))c.push('new');if(fav.has(i.id))c.push('fav');if(i.prec!=='ulica')c.push('approx');if(sel===i.id)c.push('sel');
+  return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${short(i.price)} €</div>`}
+function marker(i){
+  const m=L.marker([i.lat,i.lon],{id:i.id,icon:L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}),title:i.title,keyboard:true,riseOnHover:true});
+  m.on('click',()=>select(i.id,false));return m}
+
+function card(i){
+  const d=deal(i), dp=dropPct(i), h=i.hist||[];
+  const loc=[i.street,i.district].filter(Boolean).join(', ')||'Bratislava';
+  const facts=[ROOMS(i.rooms),i.area?i.area+' m²':'',i.floor!=null?(i.floor===0?'prízemie':i.floor+'. posch.'):''].filter(Boolean).join(' · ');
+  return `<article class="card${sel===i.id?' sel':''}" data-id="${esc(i.id)}" tabindex="0">
+  <div class="ph" ${i.image?`style="background-image:url('${esc(i.image)}')"`:''}>${i.image?'':'<span>bez fotky</span>'}${isNew(i,1)?'<em class="badge">NOVÉ</em>':lastVisit&&i.first>lastVisit?'<em class="badge" style="background:var(--blue)">od min. návštevy</em>':''}${dp?`<em class="badge drop">−${dp} %</em>`:''}</div>
+  <div>
+    <div class="cp"><b>${eur(i.price)}</b>${dp?`<s>${eur(Math.max(...h.map(x=>x[1])))}</s>`:''}</div>
+    <div class="ppm">${i.ppm?i.ppm.toLocaleString('sk-SK')+' €/m²':''}${d!=null&&Math.abs(d)>=5?` · <span class="${d<0?'cheap':'dear'}">${d<0?'':'+'}${d} % oproti štvrti</span>`:''}</div>
+    <div class="ct">${esc(i.title)}</div>
+    <div class="cl">${esc(facts)}${facts?' · ':''}${esc(loc)}${i.prec!=='ulica'?' <i>(presná ulica neuvedená)</i>':''}</div>
+    <div class="tags"><span class="tag c-${esc(i.cond)}">${COND[i.cond]||''}</span>${(i.plus||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${(i.warn||[]).map(t=>`<span class="tag w">${esc(t)}</span>`).join('')}
+    <span class="tag">${PORT[i.portal]||esc(i.portal)}${(i.also||[]).map(a=>' + '+(PORT[a.portal]||a.portal)).join('')}</span></div>
+  </div>
+  <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Obľúbené" aria-label="Obľúbené">${fav.has(i.id)?'★':'☆'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
+</article>`}
+
+function renderList(){
+  const c=$('#cards');
+  c.innerHTML=shown.length?shown.slice(0,limit).map(card).join('')+(shown.length>limit?`<button class="more" id="more">Zobraziť ďalšie (${shown.length-limit})</button>`:''):
+   `<div class="empty">Žiadny byt nespĺňa filtre.<br>Skús zvýšiť cenu alebo pridať stav „Neuvedený“.</div>`;
+  $('#lCount').textContent=`${shown.length} ${shown.length===1?'byt':shown.length<5&&shown.length>0?'byty':'bytov'}`;
+}
+function apply(save=true){
+  if(save)store.set('filters',F);
+  let arr=items.filter(pass);
+  const onMap=arr.filter(i=>i.lat);
+  cluster.clearLayers();cluster.addLayers(onMap.map(i=>markers[i.id]||(markers[i.id]=marker(i))));
+  if(F.bounds){const b=map.getBounds();arr=arr.filter(i=>i.lat&&b.contains([i.lat,i.lon]))}
+  shown=arr.sort(SORTS[F.sort]||SORTS.new);limit=60;renderList();
+  $('#sCount').textContent=shown.length;
+  const p=shown.map(i=>i.ppm).filter(Boolean).sort((a,b)=>a-b);$('#sPpm').textContent=p.length?p[p.length>>1].toLocaleString('sk-SK')+' €':'–';
+  $('#sNew').textContent=items.filter(i=>!i.gone&&isNew(i,1)).length;
+  $('#mt').textContent=document.body.classList.contains('showmap')?`Zoznam (${shown.length})`:'Mapa';
+}
+function refreshPin(id){const i=byId[id],m=markers[id];if(i&&m)m.setIcon(L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}))}
+
+function select(id,fly=true){
+  const prev=sel;sel=id;if(prev)refreshPin(prev);refreshPin(id);
+  const i=byId[id];if(!i)return;
+  $$('.card.sel').forEach(e=>e.classList.remove('sel'));
+  let el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if(!el){const k=shown.indexOf(i);if(k>=limit){limit=k+10;renderList();el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)}}
+  if(el){el.classList.add('sel');if(!fly)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  if(streetLayer){map.removeLayer(streetLayer);streetLayer=null}
+  if(i.lat){
+    const g=i.skey&&D.streets[i.skey];
+    if(g)streetLayer=L.geoJSON(g,{style:{color:'#1757c9',weight:7,opacity:.55,lineCap:'round'},interactive:false}).addTo(map);
+    else if(i.prec!=='ulica')streetLayer=L.circle([i.lat,i.lon],{radius:700,color:'#1757c9',weight:2,dashArray:'6 6',fillOpacity:.06,interactive:false}).addTo(map);
+    const m=markers[i.id];
+    const go=()=>{if(m&&cluster.hasLayer(m))cluster.zoomToShowLayer(m,()=>m.bindPopup(popup(i),{maxWidth:280,autoPanPadding:[30,30]}).openPopup());else L.popup({maxWidth:280}).setLatLng([i.lat,i.lon]).setContent(popup(i)).openOn(map)};
+    if(fly){if(streetLayer&&streetLayer.getBounds)map.flyToBounds(streetLayer.getBounds().extend([i.lat,i.lon]),{maxZoom:16,padding:[60,60],duration:.6});else map.flyTo([i.lat,i.lon],16,{duration:.6});map.once('moveend',go)}else go();
   }
-  rMin.addEventListener('input', apply); rMax.addEventListener('input', apply);
-  dohodou.addEventListener('change', apply);
-  apply();
-})();
+  if(location.hash.slice(1)!==encodeURIComponent(id))history.replaceState(null,'','#'+encodeURIComponent(id));
+}
+function popup(i){
+  const loc=[i.street,i.district].filter(Boolean).join(', ');
+  return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<b>${eur(i.price)}</b>${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
+  <div>${esc([ROOMS(i.rooms),i.area?i.area+' m²':''].filter(Boolean).join(' · '))}</div><div class="cl">${esc(loc)}${i.prec!=='ulica'?' (približne)':''}</div>
+  <div class="cl">Pridané ${new Date(i.first).toLocaleDateString('sk-SK')}${i.seller?' · '+esc(i.seller):''}</div>
+  <a class="open" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť na ${PORT[i.portal]||'portáli'} →</a>${(i.also||[]).map(a=>`<br><a href="${esc(a.url)}" target="_blank" rel="noopener">aj na ${PORT[a.portal]||esc(a.portal)}</a>`).join('')}</div>`;
+}
+
+function initUI(){
+  const cfg=D.config;
+  const pm=$('#pMax');pm.max=cfg.cenaMax;pm.min=Math.max(30000,cfg.sliderMin||0);
+  F.pMax=Math.min(F.pMax||cfg.sliderMax,cfg.cenaMax);pm.value=F.pMax;
+  const po=()=>$('#pMaxO').textContent=eur(+pm.value);po();
+  pm.addEventListener('input',()=>{F.pMax=+pm.value;po();apply()});
+  if(!F.cond)F.cond=cfg.stavMode==='prisny'?['povodny']:cfg.stavMode==='vsetko'?['povodny','neznamy','rekonstruovany','novostavba']:['povodny','neznamy'];
+  const chips=(sel,arr)=>{$$(sel+' .chip').forEach(b=>{b.setAttribute('aria-pressed',arr.includes(b.dataset.v));b.onclick=()=>{const v=b.dataset.v,k=arr.indexOf(v);k<0?arr.push(v):arr.length>1&&arr.splice(k,1);b.setAttribute('aria-pressed',arr.includes(v));apply()}})};
+  chips('#fRooms',F.rooms);chips('#fCond',F.cond);
+  const ds=[...new Set(items.map(i=>i.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
+  $('#fDist').insertAdjacentHTML('beforeend',ds.map(d=>`<option>${esc(d)}</option>`).join(''));$('#fDist').value=F.dist;
+  $('#fDist').onchange=e=>{F.dist=e.target.value;apply();const pts=shown.filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:15})};
+  for(const [id,k] of [['#fNew','neu'],['#fDrop','drop'],['#fPriv','priv'],['#fFav','fav'],['#fHidden','hidden'],['#fBounds','bounds']]){
+    const b=$(id);b.setAttribute('aria-pressed',!!F[k]);b.onclick=()=>{F[k]=!F[k];b.setAttribute('aria-pressed',F[k]);apply()}}
+  $('#fQ').value=F.q;let t;$('#fQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{F.q=e.target.value.trim();apply()},200)};
+  $('#sort').value=F.sort;$('#sort').onchange=e=>{F.sort=e.target.value;apply()};
+  map.on('moveend',()=>{if(F.bounds)apply(false)});
+  $('#cards').addEventListener('click',e=>{
+    if(e.target.id==='more'){limit+=60;renderList();return}
+    const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]');
+    if(a){e.stopPropagation();const s=a.dataset.a==='fav'?fav:hid;s.has(id)?s.delete(id):s.add(id);store.set('fav',[...fav]);store.set('hid',[...hid]);refreshPin(id);apply(false);return}
+    if(e.target.closest('a'))return;
+    if(innerWidth<=900){document.body.classList.add('showmap');setTimeout(()=>{map.invalidateSize();select(id)},50)}else select(id)});
+  $('#cards').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))e.target.click()});
+  $('#mt').onclick=()=>{document.body.classList.toggle('showmap');map.invalidateSize();apply(false)};
+  addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(byId[id]&&id!==sel)select(id)});
+}
+
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
+  D=d;items=d.items;items.forEach(i=>{byId[i.id]=i;i.cond=i.cond||'neznamy'});
+  const by={};items.filter(i=>i.ppm&&i.district&&!i.gone).forEach(i=>(by[i.district]??=[]).push(i.ppm));
+  for(const k in by){const a=by[k].sort((x,y)=>x-y);if(a.length>=4)med[k]=a[a.length>>1]}
+  const u=new Date(d.updated);$('#upd').textContent=`Aktualizované ${u.toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · Nehnuteľnosti.sk, TopReality, Bazoš`;
+  initUI();apply(false);
+  const pts=items.filter(pass).filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length&&!F.dist)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
+  const h=decodeURIComponent(location.hash.slice(1));if(byId[h])setTimeout(()=>select(h),300);
+  store.set('visit',new Date().toISOString());
+  $('#loading').remove();
+}).catch(e=>{$('#loading').textContent='Dáta sa nepodarilo načítať. Skús obnoviť stránku.';console.error(e)});
+}
 </script>
 </body>
 </html>

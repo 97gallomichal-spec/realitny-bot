@@ -16,6 +16,7 @@ concurrency:
 jobs:
   hladaj:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Stiahni projekt
         uses: actions/checkout@v4
@@ -24,9 +25,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Nainštaluj knižnice
-        run: pip install -r requirements.txt
 
       - name: Spusti bota (hľadanie bytov)
         env:
@@ -44,5 +42,8 @@ jobs:
             echo "Žiadne zmeny — nič na uloženie."
           else
             git commit -m "Aktualizácia inzerátov ($(date -u '+%Y-%m-%d %H:%M UTC'))"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && break
+              sleep 5
+            done
           fi

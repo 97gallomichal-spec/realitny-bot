@@ -1,36 +1,59 @@
-# 🏠 Realitný bot
+# Realitný bot
 
-Automatický vyhľadávač bytov na kúpu. Každú hodinu prejde inzertné portály,
-nájde nové byty podľa zadaných kritérií a pošle ti ich na e‑mail + zobrazí na stránke.
+Automatický vyhľadávač bytov na kúpu v Bratislave. Každú hodinu prejde realitné
+portály, nové byty zakreslí na mapu a pošle e-mailom.
 
-**Toto je samostatný projekt — s appkou Tower Finance nemá nič spoločné.**
+**Toto je samostatný projekt, s appkou Tower Finance nemá nič spoločné.**
+
+**Mapa s výsledkami:** https://97gallomichal-spec.github.io/realitny-bot/
 
 ## Čo bot hľadá (predvolené)
-- **Lokalita:** Bratislava + okolie 25 km
-- **Cena:** do 200 000 €
-- **Typy:** garsónka, 1‑izbový, 2‑izbový, dvojgarsónka
-- **Stav:** pôvodný stav / na rekonštrukciu (vyhadzuje novostavby a kompletne zrekonštruované)
+- **Lokalita:** len Bratislava (všetky mestské časti)
+- **Cena:** zbiera do 250 000 €, na stránke a v e-maile predvolene do 200 000 €
+- **Typy:** garsónka, dvojgarsónka, 1-izbový, 2-izbový
+- **Stav:** e-mail posiela len pôvodný stav a neuvedený stav. Na mape sa dajú
+  zapnúť aj zrekonštruované a novostavby.
 
 Kritériá sa menia v súbore [`config.py`](config.py).
 
 ## Portály
-- **Bazoš** (reality.bazos.sk) — hlavný, najstabilnejší
-- **Nehnuteľnosti.sk** — best‑effort
-- **TopReality.sk** — best‑effort
-- Facebook zatiaľ nie je zapnutý (krehké, rieši sa neskôr).
+| Portál | Ako sa číta |
+|---|---|
+| Nehnuteľnosti.sk | filtruje priamo na portáli (typ, cena, Bratislava) a zoradí od najnovších |
+| TopReality.sk | filtruje priamo na portáli, mimo Bratislavy sa vyhodí |
+| Bazoš | cena na portáli, typ bytu sa určí z textu |
+| Reality.sk | vypnutý, má tie isté inzeráty ako Nehnuteľnosti.sk |
+
+Ten istý byt na viacerých portáloch sa zobrazí raz (rovnaká plocha, mestská časť a cena ±1 %),
+s odkazmi na všetky portály.
+
+## Mapa
+- Každý byt je na mape cenovkou. Poloha je podľa ulice z inzerátu (OpenStreetMap).
+  Keď inzerát ulicu neuvádza, cenovka je čiarkovaná a stojí približne v mestskej časti.
+- Po kliknutí na byt sa na mape zvýrazní celá jeho ulica.
+- Pri každom byte je cena za m² a porovnanie s mediánom jeho mestskej časti
+  („−12 % oproti štvrti“).
+- Bot si pamätá históriu cien, takže vidno **zlacnené** byty.
+- Upozornenia z textu inzerátu: prízemie, podiel, dražba, nebytový priestor,
+  družstevný byt, podkrovie.
+- Obľúbené ★ a skryté ✕ sa pamätajú v prehliadači.
+- Odkaz `…/realitny-bot/#ID_INZERÁTU` otvorí priamo daný byt (používa to e-mail).
 
 ## Ako to funguje
 1. GitHub Actions spustí `scraper.py` každú hodinu (záložka **Actions**).
-2. Bot pozbiera inzeráty, odfiltruje duplikáty a už videné.
-3. Nové uloží do `data/`, vygeneruje stránku `docs/index.html`.
-4. Ak sú nastavené e‑mailové tajomstvá, pošle e‑mail s novými ponukami.
+2. Každú hodinu sa skontrolujú len najnovšie inzeráty. Raz za 6 hodín sa portály
+   prejdú celé, aby bot zistil zmeny cien a stiahnuté inzeráty.
+3. Databáza je v `data/listings.json`, cache ulíc v `data/geocache.json`.
+4. Stránka je `docs/index.html` a číta dáta z `docs/data.json`.
+5. Ak sú nastavené e-mailové tajomstvá, nové byty prídu e-mailom aj s fotkou.
 
-## Nastavenie e‑mailu (voliteľné)
+Ručné spustenie: `python scraper.py`. Plný zber: `python scraper.py --full`.
+
+## Nastavenie e-mailu (voliteľné)
 V **Settings → Secrets and variables → Actions** pridaj:
-- `SMTP_USER` — tvoja Gmail adresa
-- `SMTP_PASS` — Gmail **App Password** (nie bežné heslo)
-- `MAIL_TO` — kam posielať (môže byť rovnaká adresa)
+- `SMTP_USER`: tvoja Gmail adresa
+- `SMTP_PASS`: Gmail **App Password** (nie bežné heslo)
+- `MAIL_TO`: kam posielať (môže byť rovnaká adresa)
 
 ## Stránka s výsledkami
-Zapni **Settings → Pages → Deploy from a branch → `main` / `docs`**.
-Výsledky budú na `https://<tvoj-ucet>.github.io/realitny-bot/`.
+Musí byť zapnuté **Settings → Pages → Deploy from a branch → `main` / `docs`**.

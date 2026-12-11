@@ -1,101 +1,193 @@
 # -*- coding: utf-8 -*-
 """
 Realitný bot — hľadá byty na kúpu v Bratislave podľa kritérií v config.py.
-Beží na GitHub Actions každú hodinu. Nové inzeráty pošle e‑mailom a zobrazí
-na stránke (docs/index.html). Appky Tower Finance sa NIJAKO netýka.
+
+Beží na GitHub Actions každú hodinu:
+  1. prejde portály (nehnutelnosti.sk, topreality.sk, reality.bazos.sk),
+  2. inzeráty uloží do databázy data/listings.json (pamätá si, kedy sa byt
+     objavil, históriu ceny a kedy zmizol),
+  3. ku každému nájde ulicu na mape (OpenStreetMap, cache v data/geocache.json),
+  4. vygeneruje dáta pre mapu docs/data.json (stránka docs/index.html),
+  5. nové vyhovujúce byty pošle e-mailom (ak sú nastavené SMTP tajomstvá).
+
+Appky Tower Finance sa NIJAKO netýka.
 """
 
 import os
 import re
+import sys
 import json
 import html
+import math
+import time
 import smtplib
+import hashlib
 import datetime
 import unicodedata
 import urllib.parse
+import urllib.request
+import urllib.error
 from email.mime.text import MIMEText
-
-import requests
-from bs4 import BeautifulSoup
 
 import config
 
-# ── Cesty k súborom ─────────────────────────────────────────────────────────
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT, "data")
 DOCS_DIR = os.path.join(ROOT, "docs")
+DB_FILE = os.path.join(DATA_DIR, "listings.json")
 SEEN_FILE = os.path.join(DATA_DIR, "seen.json")
-LISTINGS_FILE = os.path.join(DATA_DIR, "listings.json")
-DOCS_HTML = os.path.join(DOCS_DIR, "index.html")
+GEO_FILE = os.path.join(DATA_DIR, "geocache.json")
+WEB_DATA = os.path.join(DOCS_DIR, "data.json")
 
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "sk,cs;q=0.9,en;q=0.8",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+NOMINATIM_UA = "realitny-bot/2.0 (osobne hladanie bytu; github.com/97gallomichal-spec/realitny-bot)"
+
+UTC = datetime.timezone.utc
+NOW = datetime.datetime.now(UTC)
+NOW_ISO = NOW.replace(microsecond=0).isoformat()
+
+PORTAL_LABEL = {"nehnutelnosti": "Nehnuteľnosti.sk", "topreality": "TopReality.sk",
+                "bazos": "Bazoš", "reality": "Reality.sk"}
+
+DISTRICTS = ["Staré Mesto", "Ružinov", "Vrakuňa", "Podunajské Biskupice", "Nové Mesto",
+             "Rača", "Vajnory", "Karlova Ves", "Dúbravka", "Lamač", "Devín",
+             "Devínska Nová Ves", "Záhorská Bystrica", "Petržalka", "Jarovce",
+             "Rusovce", "Čunovo"]
+# štvrte a sídliská, ktoré inzerenti píšu namiesto mestskej časti
+AREA_ALIASES = {
+    "nivy": "Ružinov", "trnavka": "Ružinov", "prievoz": "Ružinov", "posen": "Ružinov",
+    "strkovec": "Ružinov", "travniky": "Ružinov", "ostredky": "Ružinov",
+    "palenisko": "Ružinov", "mierova kolonia": "Ružinov", "kramare": "Nové Mesto",
+    "koliba": "Nové Mesto", "kuchajda": "Nové Mesto", "jurajov dvor": "Nové Mesto",
+    "ovsiste": "Petržalka", "luky": "Petržalka", "dvory": "Petržalka",
+    "haje": "Petržalka", "kopcany": "Petržalka", "dlhe diely": "Karlova Ves",
+    "mlynska dolina": "Karlova Ves", "kutiky": "Dúbravka", "krasnany": "Rača",
+    "vychodne": "Rača", "borik": "Staré Mesto", "palisady": "Staré Mesto",
+    "petrzalk": "Petržalka", "ruzinov": "Ružinov", "dubravk": "Dúbravka",
+    "karlov": "Karlova Ves", "raci": "Rača", "vrakun": "Vrakuňa",
 }
-TIMEOUT = 25
+# PSČ -> mestská časť (pre Bazoš, kde je často len PSČ)
+ZIP_DISTRICT = {
+    "811": "Staré Mesto", "821 01": "Ružinov", "821 02": "Ružinov", "821 03": "Ružinov",
+    "821 04": "Ružinov", "821 05": "Ružinov", "821 06": "Podunajské Biskupice",
+    "821 07": "Vrakuňa", "821 08": "Ružinov", "821 09": "Ružinov", "831 01": "Nové Mesto",
+    "831 02": "Nové Mesto", "831 03": "Nové Mesto", "831 04": "Nové Mesto",
+    "831 06": "Rača", "831 07": "Vajnory", "831 51": "Rača", "831 52": "Nové Mesto",
+    "831 53": "Nové Mesto", "831 54": "Nové Mesto", "841 01": "Dúbravka",
+    "841 02": "Dúbravka", "841 03": "Lamač", "841 04": "Karlova Ves", "841 05": "Karlova Ves",
+    "841 06": "Záhorská Bystrica", "841 07": "Devínska Nová Ves", "841 08": "Devínska Nová Ves",
+    "841 10": "Devín", "851 01": "Petržalka", "851 02": "Petržalka", "851 03": "Petržalka",
+    "851 04": "Petržalka", "851 05": "Petržalka", "851 06": "Petržalka", "851 07": "Petržalka",
+    "851 08": "Jarovce", "851 09": "Jarovce", "851 10": "Rusovce", "851 11": "Čunovo",
+}
 
 
 # ── Pomocné funkcie ─────────────────────────────────────────────────────────
-def now_iso():
-    return datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-
-def strip_diacritics(text):
-    if not text:
-        return ""
-    nfkd = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in nfkd if not unicodedata.combining(c))
+def log(*a):
+    print(*a, flush=True)
 
 
 def norm(text):
-    """Malé písmená bez diakritiky — na hľadanie kľúčových slov."""
-    return strip_diacritics(text or "").lower()
+    """Malé písmená bez diakritiky a interpunkcie."""
+    t = unicodedata.normalize("NFKD", text or "")
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    return t
 
 
-def fetch(url):
-    """Stiahne stránku. Pri chybe vráti None (bot nespadne)."""
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
-        if r.status_code == 200:
-            return r.text
-        print(f"   ⚠ HTTP {r.status_code}: {url}")
-    except Exception as e:
-        print(f"   ⚠ chyba siete: {e} ({url})")
+def key(text):
+    return re.sub(r"[^a-z0-9]+", " ", norm(text)).strip()
+
+
+_last_hit = {}
+
+
+def fetch(url, delay=1.5, tries=3, ua=UA):
+    """Stiahne stránku (zdvorilo, s pauzou medzi požiadavkami na ten istý web)."""
+    host = urllib.parse.urlparse(url).netloc
+    for attempt in range(tries):
+        wait = _last_hit.get(host, 0) + delay - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _last_hit[host] = time.time()
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": ua, "Accept-Language": "sk,cs;q=0.9,en;q=0.8",
+                "Accept": "text/html,application/json;q=0.9,*/*;q=0.8"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return r.read().decode(r.headers.get_content_charset() or "utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                return None
+            log(f"   ⚠ HTTP {e.code}: {url}")
+            if e.code in (429, 503, 509, 629):
+                time.sleep(20 * (attempt + 1))
+        except Exception as e:
+            log(f"   ⚠ chyba siete: {type(e).__name__} ({url})")
+        time.sleep(3 * (attempt + 1))
     return None
 
 
-def parse_price(text):
-    """Z textu '189 000 €' spraví číslo 189000. Vráti (cislo|None, povodny_text)."""
-    raw = (text or "").strip()
-    digits = re.sub(r"[^\d]", "", raw)
-    if digits and len(digits) >= 4:
-        return int(digits), raw
-    return None, raw
+def num(s):
+    if s is None:
+        return None
+    if isinstance(s, (int, float)):
+        return float(s)
+    s = str(s).replace("\xa0", " ").replace(" ", " ")
+    m = re.search(r"\d[\d ]*(?:[.,]\d+)?", s)
+    if not m:
+        return None
+    try:
+        return float(m.group(0).replace(" ", "").replace(",", "."))
+    except ValueError:
+        return None
 
 
-def title_from_slug(url):
-    """Z URL '.../na-predaj-garsonka-bratislava.php' spraví čitateľný nadpis."""
-    slug = re.sub(r"\.php.*$", "", url.rsplit("/", 1)[-1])
-    words = slug.replace("-", " ").strip()
-    return (words[:1].upper() + words[1:]) if words else "Inzerát"
+def rooms_from(text):
+    """0 = garsónka/dvojgarsónka, inak počet izieb."""
+    t = norm(text)
+    if re.search(r"dvojgar[sz]on", t):
+        return 1.5
+    if re.search(r"gar[sz]on|studio\b", t):
+        return 0
+    m = re.search(r"(?<![\d,.])([1-6])(?:[.,]5)?\s*-?\s*(?:izb|iz\b|i\b|i\s+byt|kk\b|\+\s*kk|\+\s*1)", t)
+    if m:
+        return int(m.group(1))
+    for w, n in (("jednoizb", 1), ("dvojizb", 2), ("trojizb", 3), ("stvorizb", 4)):
+        if w in t:
+            return n
+    return None
+
+
+def district_from(text):
+    t = key(text)
+    for d in sorted(DISTRICTS, key=len, reverse=True):
+        if key(d) in t:
+            return d
+    for k, d in AREA_ALIASES.items():
+        if re.search(r"\b" + k, t):
+            return d
+    return None
 
 
 def matches_type(text):
-    """Sedí inzerát na hľadané typy bytov?"""
     h = norm(text)
-    return any(re.search(pat, h) for pat in config.TYPY_REGEX)
+    return any(re.search(p, h) for p in config.TYPY_REGEX)
 
 
-def classify_condition(text):
-    """Vráti 'povodny' | 'rekonstruovany' | 'novostavba' | 'neznamy'."""
+def classify_condition(text, state=""):
+    """'povodny' | 'rekonstruovany' | 'novostavba' | 'neznamy'."""
+    s = norm(state)
+    if "novostav" in s or "vo vystavbe" in s:
+        return "novostavba"
+    if "kompletna rekon" in s or "ciastocna rekon" in s:
+        return "rekonstruovany"
+    if "povodny" in s:
+        return "povodny"
     h = norm(text)
     for pat in config.STAV_VYLUCIT:
         if re.search(pat, h):
-            return "novostavba" if "novostav" in pat else "rekonstruovany"
+            return "novostavba" if re.search(r"novostav|developer|kolaud|holobyt|rezidenc|novy\s+projekt|nova\s+vystavb", pat) else "rekonstruovany"
     for pat in config.STAV_POVODNY:
         if re.search(pat, h):
             return "povodny"
@@ -106,271 +198,363 @@ def passes_condition(cond):
     if not config.FILTROVAT_STAV:
         return True
     if getattr(config, "STAV_MODE", "rozumny") == "prisny":
-        # len byty, čo výslovne spomínajú pôvodný stav / na rekonštrukciu
         return cond == "povodny"
-    # rozumný režim: pôvodný alebo neznámy. Vyhodíme jasné novostavby/rekonštrukcie.
     return cond in ("povodny", "neznamy")
 
 
-def passes_price(price):
-    if price is None:
-        return True  # cena dohodou — necháme, ale označíme
-    if price > config.CENA_MAX:
-        return False
-    if config.CENA_MIN and price < config.CENA_MIN:
-        return False
-    return True
-
-
-def make_listing(portal, lid, title, url, price_text, location, image, desc):
-    price, price_raw = parse_price(price_text)
-    cond = classify_condition(f"{title} {desc}")
-    return {
-        "id": f"{portal}:{lid}",
-        "portal": portal,
-        "title": (title or "").strip(),
-        "url": url,
-        "price": price,
-        "price_text": price_raw or "Cena dohodou",
-        "location": (location or "").strip(),
-        "image": image or "",
-        "condition": cond,
-        "desc": (desc or "").strip()[:300],
-    }
-
-
-def passes_location(location):
+def in_city(location):
     allowed = getattr(config, "LOKALITA_POVOLENA", None)
-    if not allowed:
-        return True
-    return any(a in norm(location) for a in allowed)
-
-
-def keep(listing):
-    text = f"{listing['title']} {listing['desc']}"
-    return (
-        matches_type(text)
-        and passes_price(listing["price"])
-        and passes_condition(listing["condition"])
-        and passes_location(listing["location"])
-    )
-
-
-# ── Portál: Bazoš ───────────────────────────────────────────────────────────
-def scrape_bazos():
-    out = []
-    q = urllib.parse.urlencode({
-        "hlokalita": config.LOKALITA,
-        "humkreis": config.OKRUH_KM,
-        "cenaod": config.CENA_MIN or "",
-        "cenado": config.CENA_MAX,
-    })
-    for page in range(config.MAX_STRAN):
-        offset = page * 20
-        base = "https://reality.bazos.sk/predam/byt/"
-        url = f"{base}{offset}/?{q}" if offset else f"{base}?{q}"
-        htmltext = fetch(url)
-        if not htmltext:
-            break
-        soup = BeautifulSoup(htmltext, "html.parser")
-        ads = soup.select("div.inzeraty")
-        if not ads:
-            break
-        for ad in ads:
-            # odkaz na inzerát obsahuje /inzerat/
-            links = ad.select("a[href*='/inzerat/']")
-            a = links[0] if links else ad.select_one("a")
-            if not a or not a.get("href"):
-                continue
-            href = urllib.parse.urljoin("https://reality.bazos.sk", a["href"])
-            # titulok: skús viac selektorov, záložne odvoď z URL slugu
-            t_el = (ad.select_one("h2.nadpis a") or ad.select_one(".nadpis a")
-                    or ad.select_one("div.inzeratynadpis a"))
-            title = t_el.get_text(" ", strip=True) if t_el else a.get_text(" ", strip=True)
-            if not title:
-                title = title_from_slug(href)
-            price_el = ad.select_one("div.inzeratycena")
-            loc_el = ad.select_one("div.inzeratylok")
-            desc_el = ad.select_one("div.popis")
-            img_el = ad.select_one("img")
-            image = ""
-            if img_el:
-                image = img_el.get("src") or img_el.get("data-src") or ""
-                if image.startswith("//"):
-                    image = "https:" + image
-            m = re.search(r"/inzerat/(\d+)", href)
-            lid = m.group(1) if m else href
-            out.append(make_listing(
-                "bazos", lid, title, href,
-                price_el.get_text(" ", strip=True) if price_el else "",
-                loc_el.get_text(" ", strip=True) if loc_el else config.LOKALITA,
-                image,
-                desc_el.get_text(" ", strip=True) if desc_el else "",
-            ))
-    return out
+    return not allowed or any(a in norm(location) for a in allowed)
 
 
 # ── Portál: Nehnuteľnosti.sk ────────────────────────────────────────────────
-def scrape_nehnutelnosti():
-    """
-    Nehnuteľnosti.sk — inzeráty sú odkazy '/detail/<ID>/<slug>'.
-    Cena a lokalita sú v texte karty okolo odkazu.
-    """
-    out = []
-    base = "https://www.nehnutelnosti.sk"
-    url = f"{base}/vysledky/byty/bratislava/predaj"
-    htmltext = fetch(url)
-    if not htmltext:
-        return out
-    soup = BeautifulSoup(htmltext, "html.parser")
-    seen = set()
-    for a in soup.find_all("a", href=True):
-        m = re.search(r"/detail/([A-Za-z0-9_\-]+)/([a-z0-9\-]+)", a["href"])
-        if not m:
-            continue
-        lid = m.group(1)
-        if lid in seen:
-            continue
-        seen.add(lid)
-        href = a["href"]
-        if href.startswith("/"):
-            href = base + href
-        # karta jedneho inzeratu = NAJBLIZSI rodic, ktory uz obsahuje cenu (eur znak).
-        # CSS triedy sa na strance menia, toto je spolahlivejsie.
-        card = a
-        card_text = ""
-        for _ in range(8):
-            card = card.parent
-            if card is None or card.name in ("body", "html"):
-                card = None
-                break
-            txt = card.get_text(" ", strip=True).replace("\xa0", " ")
-            if "\u20ac" in txt:
-                card_text = re.sub(r"\s+", " ", txt)
-                break
-        title = title_from_slug(href)
-        mp = re.search(r"(\d[\d\s]{3,})\s*\u20ac", card_text)
-        price_text = mp.group(1) if mp else ""
-        ml = re.search(r"(Bratislava[\w\-\s]{0,22})", card_text)
-        location = ml.group(1).strip() if ml else "Bratislava"
-        img = ""
-        if card is not None:
-            for ie in card.find_all("img"):
-                src = ie.get("src") or ie.get("data-src") or ""
-                if not src:
-                    srcset = ie.get("srcset") or ""
-                    src = srcset.split(",")[0].strip().split(" ")[0] if srcset else ""
-                if src and "/_next/static/media/" not in src and not src.startswith("data:"):
-                    img = src
-                    break
-        out.append(make_listing("nehnutelnosti", lid, title, href,
-                                 price_text, location, img, card_text[:300]))
-    return out
+# kategórie: garsónky 300000, 1-izb 11, 2-izb 12, dvojgarsónky 300003, 3-izb 300001, 4-izb 14
+NN_CATEGORIES = [300000, 300003, 11, 12]
 
 
-def scrape_reality():
-    """
-    Reality.sk — má štruktúrované dáta (schema.org ItemList → Product).
-    Parsujeme tolerantne (strict=False, býva tam riadkový znak v JSON).
-    """
+def _rsc(page):
     out = []
-    url = "https://www.reality.sk/byty/bratislava/predaj/"
-    htmltext = fetch(url)
-    if not htmltext:
-        return out
-    soup = BeautifulSoup(htmltext, "html.parser")
-    for s in soup.find_all("script", type="application/ld+json"):
-        if not s.string:
-            continue
+    for c in re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', page, re.S):
         try:
-            d = json.loads(s.string, strict=False)
+            out.append(json.loads('"' + c + '"'))
         except Exception:
+            pass
+    return "".join(out)
+
+
+def _json_at(txt, start):
+    depth, instr, esc = 0, False, False
+    for j in range(start, len(txt)):
+        c = txt[j]
+        if instr:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                instr = False
             continue
-        for block in (d if isinstance(d, list) else [d]):
-            if not isinstance(block, dict):
-                continue
-            t = block.get("@type")
-            types = t if isinstance(t, list) else [t]
-            if "ItemList" not in types:
-                continue
-            for el in block.get("itemListElement", []) or []:
-                me = None
-                if isinstance(el, dict):
-                    me = el.get("mainEntity") if isinstance(el.get("mainEntity"), dict) else el
-                if not isinstance(me, dict):
-                    continue
-                name = me.get("name", "")
-                desc = me.get("description", "")
-                link = me.get("url") or me.get("@id") or ""
-                img = me.get("image", "")
-                if isinstance(img, list):
-                    img = img[0] if img else ""
-                if isinstance(img, dict):
-                    img = img.get("url") or img.get("contentUrl") or ""
-                offers = me.get("offers") or {}
-                if isinstance(offers, list):
-                    offers = offers[0] if offers else {}
-                price = offers.get("price") if isinstance(offers, dict) else None
-                price_text = str(price) if price else ""
-                if not price_text:  # záložne cena z textu
-                    mp = re.search(r"(\d[\d\s ]{3,})\s*€", f"{name} {desc}")
-                    price_text = mp.group(1) if mp else ""
-                if not (name and link):
-                    continue
-                lid = re.sub(r"\D", "", str(link))[-10:] or name[:30]
-                out.append(make_listing("reality", lid, str(name), str(link),
-                                         price_text, "Bratislava", str(img), str(desc)))
-    return out
+        if c == '"':
+            instr = True
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+            if depth == 0:
+                return json.loads(txt[start:j + 1])
+    return None
+
+
+def nn_page(page):
+    cats = "&".join(f"categories={c}" for c in getattr(config, "NN_KATEGORIE", NN_CATEGORIES))
+    url = (f"https://www.nehnutelnosti.sk/vysledky/bratislava/predaj?{cats}"
+           f"&priceTo={config.CENA_MAX}&order=NEWEST&page={page}")
+    raw = fetch(url)
+    if not raw:
+        return [], 0
+    t = _rsc(raw)
+    total = int((re.search(r'"totalCount":(\d+)', t) or [0, 0])[1])
+    k = t.find('"items":[{"advertisement"')
+    items = _json_at(t, k + 8) if k >= 0 else []
+    descs = {}
+    for m in re.finditer(r'schema/Product/([^"]+)","name":"(?:[^"\\]|\\.)*","category":"(?:[^"\\]|\\.)*","description":"((?:[^"\\]|\\.)*)"', t):
+        try:
+            descs[m.group(1)] = json.loads('"' + m.group(2) + '"')
+        except Exception:
+            pass
+    D = lambda v: v if isinstance(v, dict) else {}
+    S = lambda v: v if isinstance(v, str) and not v.startswith("$") else ""
+    out = []
+    for it in items or []:
+        a = D(it.get("advertisement"))
+        aid = S(a.get("id"))
+        if not aid or a.get("isDevProject") is True:
+            continue
+        loc = S(D(a.get("address")).get("location"))
+        parts = [p.strip() for p in loc.split(",")]
+        street = parts[0] if parts and not parts[0].startswith(("Bratislava", "okres")) else ""
+        city = next((p for p in parts if p.startswith("Bratislava")), loc)
+        price_s = S(D(a.get("price")).get("price"))
+        area = a.get("area")
+        agency = S(D(a.get("agency")).get("nameOfAdvertiser"))
+        out.append({
+            "id": f"nehnutelnosti:{aid}", "portal": "nehnutelnosti",
+            "url": f"https://www.nehnutelnosti.sk/detail/{aid}/{S(a.get('slug'))}",
+            "title": S(a.get("title")), "kind": S(a.get("subcategory")),
+            "price": num(price_s) if "€" in price_s else None,
+            "area": num(area) if isinstance(area, (int, float)) else num(S(area)),
+            "state": S(a.get("realEstateState")), "location": city,
+            "street": street, "district": district_from(city),
+            "seller": agency, "private": not agency,
+            "image": S(D(a.get("photos")).get("previewPhotoSmallUrl")),
+            "desc": descs.get(aid, ""),
+        })
+    return out, math.ceil(total / 30) if total else 0
 
 
 # ── Portál: TopReality.sk ───────────────────────────────────────────────────
-def scrape_topreality():
-    """Best-effort parser. Po prvom ostrom behu doladíme podľa reálneho HTML."""
+# typy: garsónka 101, dvojgarsónka 108, 1-izb 102, 2-izb 103, 3-izb 104
+TR_TYPES = [101, 108, 102, 103]
+
+
+def tr_page(page):
+    types = "&".join(f"type%5B%5D={t}" for t in getattr(config, "TR_TYPY", TR_TYPES))
+    base = "https://www.topreality.sk/vyhladavanie-nehnutelnosti" + (f"-{page}" if page > 1 else "") + ".html"
+    url = (f"{base}?{types}&form=1&obec=c100-Bratislavsk%C3%BD+kraj&region%5B0%5D=100"
+           f"&cena_do={config.CENA_MAX}&sort=id_desc&n_search=search&searchType=string")
+    raw = fetch(url)
+    if not raw:
+        return [], 0
+    last = max([int(x) for x in re.findall(r"vyhladavanie-nehnutelnosti-(\d+)\.html", raw)] or [1])
     out = []
-    url = (
-        "https://www.topreality.sk/vyhladavanie?"
-        f"form%5Bfulltext%5D={urllib.parse.quote(config.LOKALITA)}"
-        f"&form%5Bprice_to%5D={config.CENA_MAX}&form%5Btype%5D=1"
-    )
-    htmltext = fetch(url)
-    if not htmltext:
-        return out
-    soup = BeautifulSoup(htmltext, "html.parser")
-    for s in soup.find_all("script", type="application/ld+json"):
-        if not s.string:
+    for blk in re.split(r'(?=<div class="col-lg-12 col-md-6 col-12 item-col)', raw)[1:]:
+        g = lambda k: html.unescape((re.search(r'data-ga4-container-' + k + r'="([^"]*)"', blk) or [0, ""])[1])
+        iid = g("item_id_generic")
+        city = html.unescape((re.search(r'location-city">([^<]*)', blk) or [0, ""])[1]).strip()
+        if not iid:
             continue
+        href = (re.search(r'href="(https://www\.topreality\.sk/[^"]+r\d+\.html)"', blk) or [0, ""])[1]
+        street = html.unescape((re.search(r'location-address">([^<]*)', blk) or [0, ""])[1]).strip().rstrip(",").strip()
+        area = (re.search(r"<strong>([\d.,]+)</strong>\s*m<sup>2", blk) or [0, None])[1]
+        desc = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", (re.search(r'<p class="[^"]*(?:description|text)[^"]*"[^>]*>(.*?)</p>', blk, re.S) or [0, ""])[1]))).strip()
+        photo = (re.search(r'data-src="(/topfoto/[^"]+)"', blk) or [0, ""])[1]
+        price = num(g("price"))
+        out.append({
+            "id": f"topreality:{iid}", "portal": "topreality", "url": href,
+            "title": g("item_name"), "kind": g("item_category2"),
+            "price": price if price and price > 1000 else None,
+            "area": num(area), "state": "", "location": city,
+            "street": street, "district": district_from(city),
+            "seller": g("affiliation"), "private": "súkrom" in g("affiliation").lower(),
+            "image": ("https://www.topreality.sk" + photo.replace("-5.jpg", "-1.jpg")) if photo else "",
+            "desc": desc,
+        })
+    return out, last
+
+
+# ── Portál: Bazoš ───────────────────────────────────────────────────────────
+STREET_RX = re.compile(
+    r"(?:\bna\s+|\bulic[ia]\s+|\bul\.\s*|\bulica\s+)"
+    r"((?:[A-ZÁČĎÉÍĽĹŇÓÔŔŠŤÚÝŽ][a-záäčďéíľĺňóôŕšťúýž]+\.?\s){0,2}[A-ZÁČĎÉÍĽĹŇÓÔŔŠŤÚÝŽ][a-záäčďéíľĺňóôŕšťúýž]{3,})")
+NOT_STREET = {"Slovensku", "Bratislave", "Bratislava", "Petržalke", "Ružinove", "Dúbravke",
+              "Rači", "Kramároch", "Kolibe", "Trnávke", "Prievoze", "Vrakuni", "Lamači",
+              "Devíne", "Jarovciach", "Rusovciach", "Čunove", "Vajnoroch", "Nivách",
+              "Dlhých", "Mieste", "Meste", "Predaj", "Prenájom", "Kúpu", "Ponuke"}
+
+
+def bz_page(page):
+    q = urllib.parse.urlencode({"hlokalita": config.LOKALITA, "humkreis": config.OKRUH_KM,
+                                "cenaod": config.CENA_MIN or "", "cenado": config.CENA_MAX})
+    off = (page - 1) * 20
+    url = "https://reality.bazos.sk/predam/byt/" + (f"{off}/" if off else "") + "?" + q
+    raw = fetch(url, delay=2.5)
+    if not raw:
+        return [], 0
+    offs = [int(x) for x in re.findall(r'href="/predam/byt/(\d+)/', raw)]
+    total = (max(offs) + 20) if offs else 0
+    m_tot = re.search(r"Vyberajte z ([\d\s\xa0]+) inzer", raw)
+    if m_tot and not offs:
+        total = int(num(m_tot.group(1)) or 0)
+    out = []
+    for blk in raw.split('<div class="inzeraty inzeratyflex">')[1:]:
+        m = re.search(r'href="(?:https://reality\.bazos\.sk)?/inzerat/(\d+)/([^"]+)"', blk)
+        if not m:
+            continue
+        title = html.unescape((re.search(r"class=nadpis><a[^>]*>([^<]*)", blk) or [0, ""])[1]).strip()
+        desc = html.unescape(re.sub(r"<[^>]+>", " ", (re.search(r"class=popis>(.*?)</div>", blk, re.S) or [0, ""])[1])).strip()
+        loc = html.unescape(re.sub(r"<br>", " ", (re.search(r'inzeratylok">(.*?)</div>', blk, re.S) or [0, ""])[1])).strip()
+        price = num((re.search(r'inzeratycena"><b><span[^>]*>([^<]*)', blk) or [0, ""])[1])
+        img = (re.search(r'<img src="([^"]+)"', blk) or [0, ""])[1]
+        text = f"{title} {desc}"
+        if re.search(r"\b(hľadám|hladam|kúpim|kupim|vymením|vymenim|hľadáme|hladame)\b", text, re.I):
+            continue
+        am = re.search(r"(\d{2,3}(?:[.,]\d+)?)\s*(?:m2|m²|㎡|m\s?2|metrov)", text)
+        street = ""
+        for sm in STREET_RX.finditer(f"{title}. {desc}"):
+            cand = sm.group(1).strip()
+            if cand.split()[-1] not in NOT_STREET and not district_from(cand):
+                street = cand
+                break
+        zipc = (re.search(r"(\d{3} \d{2})", loc) or [0, ""])[1]
+        out.append({
+            "id": f"bazos:{m.group(1)}", "portal": "bazos",
+            "url": f"https://reality.bazos.sk/inzerat/{m.group(1)}/{m.group(2)}",
+            "title": title, "kind": "", "price": price if price and price > 1000 else None,
+            "area": num(am.group(1)) if am else None, "state": "",
+            "location": loc, "street": street,
+            "district": district_from(text) or ZIP_DISTRICT.get(zipc) or ZIP_DISTRICT.get(zipc[:3]),
+            "seller": "", "private": not re.search(r"\b(RK|realitn\w+|makl[eé]r\w*|proviz\w*)\b", text, re.I),
+            "image": img, "desc": desc,
+        })
+    return out, math.ceil(total / 20) if total else 0
+
+
+PORTALS = {"nehnutelnosti": nn_page, "topreality": tr_page, "bazos": bz_page}
+
+
+def crawl(name, fn, known, full):
+    """Prejde stránky portálu. Plný beh ide do konca; rýchly končí, keď nič nové."""
+    got, page, pages, quiet = [], 1, 1, 0
+    limit = getattr(config, "MAX_STRAN_PLNY", 120) if full else getattr(config, "MAX_STRAN", 3)
+    while page <= min(max(pages, 1), limit):
+        items, pages_found = fn(page)
+        pages = max(pages, pages_found)
+        log(f"   {name} strana {page}/{pages or '?'}: {len(items)}")
+        if not items:
+            break
+        got += items
+        if not full:
+            quiet = quiet + 1 if all(i["id"] in known for i in items) else 0
+            if quiet >= 2:
+                break
+        page += 1
+    complete = full and (page > pages or page > limit) and bool(got)
+    return got, complete
+
+
+# ── Geokódovanie (OpenStreetMap Nominatim) ──────────────────────────────────
+def street_variants(st):
+    st = re.sub(r"\s+(ulici|ulica|ul\.?|ulicu)$", "", st.strip(), flags=re.I)
+    st = re.sub(r"\s+\d+[A-Za-z]?(/\w+)?$", "", st).strip()
+    out = [st]
+    w = st.split()
+    if w:
+        last = w[-1]
+        for suf, rep in (("ovej", "ova"), ("skej", "ská"), ("ckej", "cká"), ("ej", "á"), ("ej", "a"), ("ici", "ica")):
+            if last.endswith(suf):
+                out.append(" ".join(w[:-1] + [last[: -len(suf)] + rep]))
+                if suf in ("ovej", "skej", "ckej"):
+                    break
+    res = []
+    for o in out:
+        if o and o not in res:
+            res.append(o)
+    return res[:3]
+
+
+def simplify(g):
+    def rnd(c):
+        return [[round(x, 5), round(y, 5)] for x, y in c]
+    t = g.get("type")
+    if t == "LineString":
+        return {"type": t, "coordinates": rnd(g["coordinates"])}
+    if t == "MultiLineString":
+        return {"type": t, "coordinates": [rnd(l) for l in g["coordinates"]]}
+    if t == "Polygon":
+        return {"type": t, "coordinates": [rnd(g["coordinates"][0])]}
+    if t == "MultiPolygon":
+        return {"type": t, "coordinates": [[rnd(p[0])] for p in g["coordinates"]]}
+    return None
+
+
+class Geo:
+    def __init__(self):
+        self.c = load_json(GEO_FILE, {})
+        self.calls = 0
+
+    def query(self, k, params):
+        if k in self.c:
+            return self.c[k]
+        if self.calls >= getattr(config, "MAX_GEOKODOVANI_NA_BEH", 400):
+            return None
+        params = dict(params, format="jsonv2", limit=1, countrycodes="sk",
+                      polygon_geojson=1, polygon_threshold=0.00004)
+        raw = fetch("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(params),
+                    delay=1.2, tries=3, ua=NOMINATIM_UA)
+        self.calls += 1
+        if raw is None:
+            return None
+        res = None
         try:
-            data = json.loads(s.string)
+            arr = json.loads(raw)
+            if arr:
+                a = arr[0]
+                lat, lon = float(a["lat"]), float(a["lon"])
+                if 47.98 < lat < 48.30 and 16.90 < lon < 17.30:
+                    res = {"lat": round(lat, 6), "lon": round(lon, 6)}
+                    if a.get("geojson") and a["geojson"].get("type") != "Point":
+                        res["g"] = simplify(a["geojson"])
         except Exception:
-            continue
-        items = data if isinstance(data, list) else [data]
-        for it in items:
-            if isinstance(it, dict) and it.get("@type") in ("Product", "Offer", "RealEstateListing"):
-                title = it.get("name", "")
-                link = it.get("url", url)
-                offers = it.get("offers", {}) or {}
-                price = offers.get("price") if isinstance(offers, dict) else None
-                img = it.get("image", "")
-                if isinstance(img, list):
-                    img = img[0] if img else ""
-                lid = re.sub(r"\D", "", str(link))[-12:] or title[:30]
-                out.append(make_listing(
-                    "topreality", lid, title, link,
-                    str(price or ""), config.LOKALITA, img,
-                    it.get("description", ""),
-                ))
-    return out
+            return None
+        self.c[k] = res
+        return res
+
+    def street(self, street, district):
+        for v in street_variants(street):
+            for d in ([district, None] if district else [None]):
+                city = f"Bratislava-{d}" if d else "Bratislava"
+                k = "s|" + key(v) + "|" + key(d or "")
+                r = self.query(k, {"street": v, "city": city})
+                if r:
+                    return k, r
+        return None, None
+
+    def district(self, d):
+        k = "d|" + key(d)
+        return k, self.query(k, {"q": f"Bratislava-{d}, Bratislava, Slovensko"})
 
 
-PORTAL_FUNKCIE = {
-    "bazos": scrape_bazos,
-    "nehnutelnosti": scrape_nehnutelnosti,
-    "reality": scrape_reality,
-    "topreality": scrape_topreality,
-}
+def _jitter(seed, r):
+    h = int(hashlib.md5(seed.encode()).hexdigest()[:8], 16)
+    ang = (h % 3600) / 3600 * 2 * math.pi
+    dist = (0.35 + ((h >> 12) % 1000) / 1000 * 0.65) * r
+    return dist * math.cos(ang), dist * math.sin(ang) * 1.5
 
 
-# ── Stav (čo sme už videli) ─────────────────────────────────────────────────
+def locate(it, geo):
+    st = (it.get("street") or "").strip()
+    if st and len(st) > 2 and not norm(st).startswith(("bratislava", "okres")):
+        k, r = geo.street(st, it.get("district"))
+        if r:
+            dy, dx = _jitter(it["id"], 0.00025)
+            it.update(lat=round(r["lat"] + dy, 6), lon=round(r["lon"] + dx, 6), prec="ulica", skey=k)
+            return
+    if it.get("district"):
+        k, r = geo.district(it["district"])
+        if r:
+            dy, dx = _jitter(it["id"], 0.006)
+            it.update(lat=round(r["lat"] + dy, 6), lon=round(r["lon"] + dx, 6), prec="štvrť", skey=None)
+            return
+    it.update(lat=None, lon=None, prec=None, skey=None)
+
+
+# ── Vlastnosti z textu ──────────────────────────────────────────────────────
+WARN = [
+    (r"prizem|suteren|\bpodzemn", "prízemie/suterén"),
+    (r"podiel|spoluvlastn", "spoluvlastnícky podiel"),
+    (r"drazb|exekuc", "dražba"),
+    (r"nebytov|atelier|kolaudovan\w* ako|nie je byt", "nebytový priestor"),
+    (r"rezervovan", "rezervované"),
+    (r"druzstev|bez listu vlastn|nie je v osobnom", "družstevný / nie osobné vl."),
+    (r"podkrov|mansard", "podkrovie"),
+]
+PLUS = [
+    (r"balkon|lodzi|loggi|teras", "balkón"),
+    (r"parkovac|garaz|statie", "parkovanie"),
+    (r"vytah", "výťah"),
+    (r"pivnic|kobk", "pivnica"),
+    (r"tich|vnutroblok", "tichá lokalita"),
+    (r"zateplen|revitaliz", "zateplený dom"),
+    (r"bez provizi|bez rk\b|priamo od majitel|sukromn\w* predaj|nie som rk", "bez RK"),
+]
+
+
+def enrich(it):
+    t = norm(f"{it.get('title', '')} {it.get('desc', '')}")
+    it["rooms"] = rooms_from(it.get("kind") or "") if rooms_from(it.get("kind") or "") is not None else rooms_from(f"{it.get('title', '')} {it.get('desc', '')[:300]}")
+    it["cond"] = classify_condition(f"{it.get('title', '')} {it.get('desc', '')}", it.get("state", ""))
+    it["warn"] = [lab for rx, lab in WARN if re.search(rx, t)]
+    it["plus"] = [lab for rx, lab in PLUS if re.search(rx, t)]
+    if it.get("private"):
+        it["plus"] = sorted(set(it["plus"]) | {"bez RK"})
+    m = re.search(r"\b(\d{1,2})\s*\.\s*(?:poschod|posch|p\.|nadzem)", t) or re.search(r"\bposchodie\s*:?\s*(\d{1,2})\b", t)
+    it["floor"] = int(m.group(1)) if m else (0 if re.search(r"prizem", t) else None)
+    if it.get("area") and not (12 <= it["area"] <= 200):
+        it["area"] = None
+    it["ppm"] = round(it["price"] / it["area"]) if it.get("price") and it.get("area") else None
+
+
+# ── Databáza ────────────────────────────────────────────────────────────────
 def load_json(path, default):
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -379,274 +563,236 @@ def load_json(path, default):
         return default
 
 
-def save_json(path, data):
+def save_json(path, data, pretty=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        if pretty:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        else:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
 
 
-# ── Generovanie stránky ─────────────────────────────────────────────────────
-COND_LABEL = {
-    "povodny": ("Pôvodný stav", "#16a34a"),
-    "neznamy": ("Stav neuvedený", "#6b7280"),
-    "rekonstruovany": ("Zrekonštruovaný", "#9333ea"),
-    "novostavba": ("Novostavba", "#2563eb"),
-}
-PORTAL_LABEL = {
-    "bazos": "Bazoš",
-    "nehnutelnosti": "Nehnuteľnosti.sk",
-    "reality": "Reality.sk",
-    "topreality": "TopReality.sk",
-}
+def load_db():
+    d = load_json(DB_FILE, {})
+    if isinstance(d, list):  # starý formát (zoznam z poslednej verzie bota)
+        return {"items": {}, "runs": []}
+    d.setdefault("items", {})
+    d.setdefault("runs", [])
+    return d
 
 
-def card_html(it, is_new):
-    cond_text, cond_color = COND_LABEL.get(it["condition"], COND_LABEL["neznamy"])
-    price = f"{it['price']:,} €".replace(",", " ") if it["price"] else it["price_text"]
-    badge_new = '<span class="badge new">NOVÉ</span>' if is_new else ""
-    img = it["image"] or ""
-    img_html = (
-        f'<img src="{html.escape(img)}" loading="lazy" alt="">'
-        if img else '<div class="noimg">bez fotky</div>'
-    )
-    data_price = it["price"] if it["price"] else ""
-    return f"""
-    <a class="card{' is-new' if is_new else ''}" data-price="{data_price}" href="{html.escape(it['url'])}" target="_blank" rel="noopener">
-      <div class="thumb">{img_html}{badge_new}</div>
-      <div class="body">
-        <div class="price">{html.escape(str(price))}</div>
-        <div class="title">{html.escape(it['title'])}</div>
-        <div class="loc">{html.escape(it['location'])}</div>
-        <div class="tags">
-          <span class="tag" style="background:{cond_color}">{cond_text}</span>
-          <span class="tag portal">{PORTAL_LABEL.get(it['portal'], it['portal'])}</span>
-        </div>
-      </div>
-    </a>"""
+def days_since(iso):
+    try:
+        return (NOW - datetime.datetime.fromisoformat(iso)).total_seconds() / 86400
+    except Exception:
+        return 999
 
 
-def build_html(listings, new_ids, stats):
-    cards = "\n".join(card_html(it, it["id"] in new_ids) for it in listings)
-    updated = datetime.datetime.now(datetime.timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
-    stats_html = " · ".join(
-        f"{PORTAL_LABEL.get(k, k)}: {v}" for k, v in stats.items()
-    )
-    smin = getattr(config, "SLIDER_MIN", 0)
-    smax = config.CENA_MAX
-    sdef = getattr(config, "SLIDER_DEFAULT_MAX", config.CENA_MAX)
-    return f"""<!doctype html>
-<html lang="sk">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Realitný bot — byty Bratislava</title>
-<style>
-  * {{ box-sizing: border-box; }}
-  body {{ font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin:0;
-         background:#0f172a; color:#e2e8f0; }}
-  header {{ padding:18px 20px; background:#1e293b; position:sticky; top:0; z-index:5;
-           box-shadow:0 2px 10px rgba(0,0,0,.3); }}
-  h1 {{ margin:0 0 4px; font-size:19px; }}
-  .meta {{ color:#94a3b8; font-size:13px; }}
-  /* cenový slider */
-  .filter {{ margin-top:14px; max-width:520px; }}
-  .filter .vals {{ display:flex; justify-content:space-between; font-weight:700;
-                  color:#fff; font-size:15px; margin-bottom:6px; }}
-  .slider {{ position:relative; height:34px; }}
-  .slider .base {{ position:absolute; top:14px; left:0; right:0; height:6px;
-                  background:#334155; border-radius:6px; }}
-  .slider .fill {{ position:absolute; top:14px; height:6px; background:#16a34a; border-radius:6px; }}
-  .slider input[type=range] {{ position:absolute; top:6px; left:0; width:100%; margin:0;
-       -webkit-appearance:none; background:none; pointer-events:none; height:22px; }}
-  .slider input[type=range]::-webkit-slider-thumb {{ -webkit-appearance:none; pointer-events:auto;
-       width:22px; height:22px; border-radius:50%; background:#16a34a; border:3px solid #0f172a;
-       cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.5); }}
-  .slider input[type=range]::-moz-range-thumb {{ pointer-events:auto; width:18px; height:18px;
-       border-radius:50%; background:#16a34a; border:3px solid #0f172a; cursor:pointer; }}
-  .filter .row2 {{ display:flex; align-items:center; gap:10px; margin-top:8px;
-                  color:#94a3b8; font-size:13px; flex-wrap:wrap; }}
-  .filter .count {{ color:#fff; font-weight:700; }}
-  .grid {{ display:grid; gap:14px; padding:18px;
-          grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }}
-  .card {{ background:#1e293b; border-radius:14px; overflow:hidden; text-decoration:none;
-          color:inherit; border:1px solid #334155; transition:transform .12s, border-color .12s; }}
-  .card:hover {{ transform:translateY(-3px); border-color:#64748b; }}
-  .card.is-new {{ border-color:#16a34a; box-shadow:0 0 0 1px #16a34a; }}
-  .card.hidden {{ display:none; }}
-  .thumb {{ position:relative; aspect-ratio:4/3; background:#0f172a; }}
-  .thumb img {{ width:100%; height:100%; object-fit:cover; }}
-  .noimg {{ display:flex; align-items:center; justify-content:center; height:100%;
-           color:#475569; font-size:13px; }}
-  .badge.new {{ position:absolute; top:8px; left:8px; background:#16a34a; color:#fff;
-               font-size:11px; font-weight:700; padding:3px 8px; border-radius:20px; }}
-  .body {{ padding:12px; }}
-  .price {{ font-size:18px; font-weight:800; color:#fff; }}
-  .title {{ font-size:14px; margin:4px 0; line-height:1.3; max-height:2.6em; overflow:hidden; }}
-  .loc {{ font-size:12px; color:#94a3b8; }}
-  .tags {{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }}
-  .tag {{ font-size:11px; color:#fff; padding:2px 8px; border-radius:20px; }}
-  .tag.portal {{ background:#334155; }}
-  .empty {{ padding:40px; text-align:center; color:#94a3b8; }}
-</style>
-</head>
-<body>
-<header>
-  <h1>🏠 Realitný bot — byty v Bratislave</h1>
-  <div class="meta">Aktualizované: {updated} · Spolu: {len(listings)} · {stats_html}</div>
-
-  <div class="filter">
-    <div class="vals"><span id="lblMin">{smin:,} €</span><span id="lblMax">{sdef:,} €</span></div>
-    <div class="slider">
-      <div class="base"></div><div class="fill" id="fill"></div>
-      <input type="range" id="rMin" min="{smin}" max="{smax}" step="5000" value="{smin}">
-      <input type="range" id="rMax" min="{smin}" max="{smax}" step="5000" value="{sdef}">
-    </div>
-    <div class="row2">
-      <label><input type="checkbox" id="dohodou" checked> zahrnúť „cena dohodou"</label>
-      <span>·</span>
-      <span>zobrazené: <span class="count" id="count">{len(listings)}</span></span>
-    </div>
-  </div>
-</header>
-
-{f'<div class="grid" id="grid">{cards}</div>' if listings else '<div class="empty">Zatiaľ žiadne vyhovujúce inzeráty. Bot kontroluje portály každú hodinu.</div>'}
-
-<script>
-(function() {{
-  var rMin = document.getElementById('rMin'), rMax = document.getElementById('rMax');
-  if (!rMin) return;
-  var lblMin = document.getElementById('lblMin'), lblMax = document.getElementById('lblMax');
-  var fill = document.getElementById('fill'), countEl = document.getElementById('count');
-  var dohodou = document.getElementById('dohodou');
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
-  var MIN = {smin}, MAX = {smax};
-  function fmt(n) {{ return n.toLocaleString('sk-SK').replace(/\\u00a0/g,' ') + ' €'; }}
-  function apply() {{
-    var lo = parseInt(rMin.value, 10), hi = parseInt(rMax.value, 10);
-    if (lo > hi) {{ var t = lo; lo = hi; hi = t; }}
-    lblMin.textContent = fmt(lo); lblMax.textContent = fmt(hi);
-    fill.style.left = ((lo - MIN) / (MAX - MIN) * 100) + '%';
-    fill.style.right = (100 - (hi - MIN) / (MAX - MIN) * 100) + '%';
-    var shown = 0;
-    cards.forEach(function(c) {{
-      var p = c.getAttribute('data-price');
-      var vis;
-      if (p === '' || p === null) {{ vis = dohodou.checked; }}
-      else {{ var v = parseInt(p, 10); vis = (v >= lo && v <= hi); }}
-      c.classList.toggle('hidden', !vis);
-      if (vis) shown++;
-    }});
-    countEl.textContent = shown;
-  }}
-  rMin.addEventListener('input', apply); rMax.addEventListener('input', apply);
-  dohodou.addEventListener('change', apply);
-  apply();
-}})();
-</script>
-</body>
-</html>"""
+def mark_duplicates(items):
+    """Ten istý byt na viacerých portáloch: rovnaká plocha, cena (±1 %) a mestská časť."""
+    rank = {"nehnutelnosti": 0, "topreality": 1, "bazos": 2}
+    live = [i for i in items.values() if not i.get("gone") and i.get("price") and i.get("area")]
+    for i in items.values():
+        i.pop("dup", None)
+        i.pop("also", None)
+    groups = {}
+    for i in live:
+        groups.setdefault((round(i["area"]), i.get("district") or ""), []).append(i)
+    for g in groups.values():
+        g.sort(key=lambda x: (rank.get(x["portal"], 9), x["first"]))
+        for a_i, a in enumerate(g):
+            if a.get("dup"):
+                continue
+            for b in g[a_i + 1:]:
+                if b.get("dup") or b["portal"] == a["portal"]:
+                    continue
+                if abs(a["price"] - b["price"]) <= 0.012 * a["price"]:
+                    b["dup"] = a["id"]
+                    a.setdefault("also", []).append({"portal": b["portal"], "url": b["url"]})
+                    a["first"] = min(a["first"], b["first"])
 
 
-# ── E‑mail ──────────────────────────────────────────────────────────────────
-def send_email(new_listings):
-    user = os.environ.get("SMTP_USER")
-    password = os.environ.get("SMTP_PASS")
+# ── E-mail ──────────────────────────────────────────────────────────────────
+COND_LABEL = {"povodny": "Pôvodný stav", "neznamy": "Stav neuvedený",
+              "rekonstruovany": "Zrekonštruovaný", "novostavba": "Novostavba"}
+
+
+def fmt_eur(v):
+    return f"{int(v):,} €".replace(",", " ") if v else "Cena dohodou"
+
+
+def send_email(new_listings, site_url):
+    user, password = os.environ.get("SMTP_USER"), os.environ.get("SMTP_PASS")
     mail_to = os.environ.get("MAIL_TO") or user
-    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-    port = int(os.environ.get("SMTP_PORT", "465"))
     if not (user and password and mail_to):
-        print("ℹ E‑mail preskočený (nie sú nastavené SMTP tajomstvá).")
+        log("ℹ E-mail preskočený (nie sú nastavené SMTP tajomstvá).")
         return
     if not new_listings:
         return
     rows = ""
     for it in new_listings:
-        price = f"{it['price']:,} €".replace(",", " ") if it["price"] else it["price_text"]
-        cond_text = COND_LABEL.get(it["condition"], COND_LABEL["neznamy"])[0]
-        rows += f"""
-        <tr>
-          <td style="padding:8px;border-bottom:1px solid #eee;font-weight:bold;">{html.escape(str(price))}</td>
-          <td style="padding:8px;border-bottom:1px solid #eee;">
-            <a href="{html.escape(it['url'])}">{html.escape(it['title'])}</a><br>
-            <small style="color:#666;">{html.escape(it['location'])} · {cond_text} · {PORTAL_LABEL.get(it['portal'], it['portal'])}</small>
-          </td>
-        </tr>"""
-    body = f"""<html><body style="font-family:Arial,sans-serif;">
-    <h2>🏠 {len(new_listings)} nových bytov v Bratislave</h2>
-    <p>Do {config.CENA_MAX:,} € · garsónka / 1‑izbový / 2‑izbový / dvojgarsónka · pôvodný stav</p>
-    <table style="border-collapse:collapse;width:100%;">{rows}</table>
-    <p style="color:#999;font-size:12px;">Realitný bot · automaticky každú hodinu</p>
-    </body></html>"""
+        img = f'<img src="{html.escape(it["image"])}" width="120" style="border-radius:6px;display:block">' if it.get("image") else ""
+        meta = " · ".join(x for x in [
+            f'{it["area"]:g} m²' if it.get("area") else "",
+            f'{it["ppm"]:,} €/m²'.replace(",", " ") if it.get("ppm") else "",
+            ", ".join(x for x in [it.get("street"), it.get("district")] if x),
+            COND_LABEL.get(it["cond"], ""), PORTAL_LABEL.get(it["portal"], "")] if x)
+        rows += f"""<tr><td style="padding:10px 10px 10px 0;border-bottom:1px solid #eee;vertical-align:top">{img}</td>
+        <td style="padding:10px 0;border-bottom:1px solid #eee;vertical-align:top">
+        <div style="font-size:18px;font-weight:bold">{fmt_eur(it.get("price"))}</div>
+        <a href="{html.escape(it['url'])}" style="color:#0b57d0">{html.escape(it['title'])}</a><br>
+        <small style="color:#555">{html.escape(meta)}</small></td></tr>"""
+    link = f'<p><a href="{site_url}#{urllib.parse.quote(new_listings[0]["id"])}">Otvoriť na mape</a></p>' if site_url else ""
+    body = f"""<html><body style="font-family:Arial,sans-serif;max-width:640px">
+    <h2>{len(new_listings)} {'nový byt' if len(new_listings) == 1 else 'nové byty' if len(new_listings) < 5 else 'nových bytov'} v Bratislave</h2>
+    {link}<table style="border-collapse:collapse;width:100%">{rows}</table>
+    <p style="color:#999;font-size:12px">Realitný bot · kontroluje portály každú hodinu</p></body></html>"""
     msg = MIMEText(body, "html", "utf-8")
-    msg["Subject"] = f"🏠 {len(new_listings)} nových bytov (Bratislava do {config.CENA_MAX//1000}k €)"
-    msg["From"] = user
-    msg["To"] = mail_to
+    msg["Subject"] = f"{len(new_listings)}× nový byt v Bratislave (do {config.EMAIL_MAX // 1000}k €)"
+    msg["From"], msg["To"] = user, mail_to
     try:
-        with smtplib.SMTP_SSL(host, port, timeout=30) as s:
+        with smtplib.SMTP_SSL(os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+                              int(os.environ.get("SMTP_PORT", "465")), timeout=30) as s:
             s.login(user, password)
             s.sendmail(user, [mail_to], msg.as_string())
-        print(f"✅ E‑mail odoslaný na {mail_to} ({len(new_listings)} nových).")
+        log(f"✅ E-mail odoslaný ({len(new_listings)} nových).")
     except Exception as e:
-        print(f"⚠ E‑mail zlyhal: {e}")
+        log(f"⚠ E-mail zlyhal: {e}")
+
+
+# ── Dáta pre stránku ────────────────────────────────────────────────────────
+WEB_FIELDS = ["id", "portal", "url", "title", "price", "area", "ppm", "rooms", "floor", "cond",
+              "street", "district", "lat", "lon", "prec", "skey", "image", "warn", "plus",
+              "private", "seller", "first", "gone", "hist", "also"]
+
+
+def build_web_data(db, geo):
+    items = [i for i in db["items"].values() if not i.get("dup")]
+    items = [i for i in items if not i.get("gone") or days_since(i["gone"]) <= 14]
+    out = []
+    streets = {}
+    for i in items:
+        r = {k: i.get(k) for k in WEB_FIELDS if i.get(k) not in (None, "", [], False)}
+        r["desc"] = (i.get("desc") or "")[:280]
+        out.append(r)
+        sk = i.get("skey")
+        if sk and sk not in streets and (geo.c.get(sk) or {}).get("g"):
+            streets[sk] = geo.c[sk]["g"]
+    out.sort(key=lambda x: x.get("first", ""), reverse=True)
+    return {
+        "updated": NOW_ISO,
+        "config": {
+            "cenaMax": config.CENA_MAX, "sliderMin": getattr(config, "SLIDER_MIN", 0),
+            "sliderMax": getattr(config, "SLIDER_DEFAULT_MAX", config.CENA_MAX),
+            "stavMode": getattr(config, "STAV_MODE", "rozumny") if config.FILTROVAT_STAV else "vsetko",
+        },
+        "runs": db["runs"][-48:],
+        "items": out,
+        "streets": streets,
+    }
 
 
 # ── Hlavný beh ──────────────────────────────────────────────────────────────
 def main():
-    print("▶ Realitný bot štartuje…")
+    log("▶ Realitný bot štartuje…")
+    db = load_db()
+    last_full = max([r["at"] for r in db["runs"] if r.get("full")] or [""])
+    full = ("--full" in sys.argv or not last_full
+            or days_since(last_full) * 24 >= getattr(config, "PLNY_ZBER_KAZDYCH_HODIN", 6) - 0.25)
+    items = db["items"]
     seen = load_json(SEEN_FILE, {})
-    all_listings = []
-    stats = {}
+    geo = Geo()
+    full = full or not items
+    log(f"  režim: {'plný zber' if full else 'rýchla kontrola najnovších'}")
 
-    for key, enabled in config.PORTALY.items():
-        if not enabled:
+    found, complete = {}, set()
+    for name, enabled in config.PORTALY.items():
+        if not enabled or name not in PORTALS:
             continue
-        print(f"→ Portál: {key}")
+        only = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")]
+        if only and name not in only[0].split(","):
+            continue
+        log(f"→ {PORTAL_LABEL[name]}")
         try:
-            found = PORTAL_FUNKCIE[key]()
+            got, ok = crawl(name, PORTALS[name], items, full)
         except Exception as e:
-            print(f"   ⚠ {key} zlyhal: {e}")
-            found = []
-        kept = [it for it in found if keep(it)]
-        stats[key] = len(kept)
-        print(f"   nájdených {len(found)}, vyhovuje {len(kept)}")
-        all_listings += kept
+            log(f"   ⚠ {name} zlyhal: {e}")
+            got, ok = [], False
+        kept = 0
+        for it in got:
+            text = f"{it['title']} {it.get('kind', '')} {it['desc'][:400]}"
+            if not in_city(it["location"] or "") or not matches_type(text):
+                continue
+            if it["price"] and (it["price"] > config.CENA_MAX or it["price"] < (config.CENA_MIN or 0)):
+                continue
+            found[it["id"]] = it
+            kept += 1
+        log(f"   stiahnutých {len(got)}, vyhovuje {kept}")
+        if ok:
+            complete.add(name)
 
-    # odstráň duplikáty (podľa id)
-    uniq = {}
-    for it in all_listings:
-        uniq[it["id"]] = it
-    all_listings = list(uniq.values())
+    new_ids = []
+    for iid, it in found.items():
+        enrich(it)
+        old = items.get(iid)
+        if old:
+            it["first"] = old.get("first", NOW_ISO)
+            hist = old.get("hist") or []
+            if it.get("price") and (not hist or hist[-1][1] != it["price"]):
+                hist.append([NOW_ISO[:10], it["price"]])
+            it["hist"] = hist
+            if old.get("prec") and old.get("street") == it.get("street"):
+                for k in ("lat", "lon", "prec", "skey"):
+                    it[k] = old.get(k)
+        else:
+            it["first"] = seen.get(iid, NOW_ISO)
+            it["hist"] = [[NOW_ISO[:10], it["price"]]] if it.get("price") else []
+            if iid not in seen:
+                new_ids.append(iid)
+        it["last"] = NOW_ISO
+        if not it.get("prec"):
+            locate(it, geo)
+        items[iid] = it
 
-    # ktoré sú nové
-    new_ids = [i for i in uniq if i not in seen]
-    new_listings = [uniq[i] for i in new_ids]
+    # zmiznuté inzeráty (len po kompletnom prejdení portálu)
+    for iid, it in list(items.items()):
+        if iid in found:
+            continue
+        if it["portal"] in complete and not it.get("gone"):
+            it["gone"] = NOW_ISO
+        if days_since(it.get("last", NOW_ISO)) > 60:
+            del items[iid]
+    # doplň polohu tým, ktorým chýba (napr. po výpadku geokódovania)
+    for it in items.values():
+        if not it.get("prec") and not it.get("gone"):
+            locate(it, geo)
+    mark_duplicates(items)
 
-    # zapíš found_at: nové = teraz, staré = pôvodný čas
-    for it in all_listings:
-        it["found_at"] = seen.get(it["id"], now_iso())
-    # zoradenie: najnovšie hore
-    all_listings.sort(key=lambda x: x["found_at"], reverse=True)
+    db["runs"].append({"at": NOW_ISO, "full": full, "found": len(found), "new": len(new_ids)})
+    db["runs"] = db["runs"][-200:]
+    db["updated"] = NOW_ISO
+    for iid in new_ids:
+        seen[iid] = NOW_ISO
+    save_json(DB_FILE, db)
+    save_json(SEEN_FILE, seen, pretty=True)
+    save_json(GEO_FILE, geo.c)
+    save_json(WEB_DATA, build_web_data(db, geo))
 
-    print(f"★ Spolu vyhovuje: {len(all_listings)}, z toho NOVÝCH: {len(new_listings)}")
+    live = [i for i in items.values() if not i.get("gone") and not i.get("dup")]
+    log(f"★ Aktívnych inzerátov: {len(live)} (na mape {sum(1 for i in live if i.get('lat'))}), "
+        f"nových: {len(new_ids)}, geokódovaní: {geo.calls}")
 
-    # ulož stav
-    for i in new_ids:
-        seen[i] = now_iso()
-    save_json(SEEN_FILE, seen)
-    save_json(LISTINGS_FILE, all_listings)
-
-    # stránka
-    os.makedirs(DOCS_DIR, exist_ok=True)
-    with open(DOCS_HTML, "w", encoding="utf-8") as f:
-        f.write(build_html(all_listings, set(new_ids), stats))
-    print(f"✅ Stránka zapísaná: {DOCS_HTML}")
-
-    # e‑mail (len nové a len do EMAIL_MAX, nech nechodia drahšie)
     email_max = getattr(config, "EMAIL_MAX", config.CENA_MAX)
-    email_new = [it for it in new_listings
-                 if it["price"] is None or it["price"] <= email_max]
-    send_email(email_new)
-    print("✔ Hotovo.")
+    to_mail = [items[i] for i in new_ids if not items[i].get("dup")
+               and passes_condition(items[i]["cond"])
+               and (items[i].get("price") is None or items[i]["price"] <= email_max)]
+    if len(to_mail) > 40:  # prvý beh / dlhý výpadok — neposielaj stovky naraz
+        log(f"ℹ {len(to_mail)} nových naraz — e-mail preskočený (prvé naplnenie databázy).")
+    else:
+        send_email(to_mail, getattr(config, "STRANKA_URL", ""))
+    log("✔ Hotovo.")
 
 
 if __name__ == "__main__":
