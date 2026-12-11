@@ -79,6 +79,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 .acts button[aria-pressed=true]{color:var(--red)}
 .more{display:block;margin:14px auto 24px;height:42px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .empty{padding:40px 24px;text-align:center;color:var(--mute)}
+.note{padding:14px;text-align:center;color:var(--mute);font-size:14px}.note .more{margin:10px auto 0}
 #map{min-height:0;background:var(--soft)}
 .pin{background:var(--pin);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;padding:3px 7px;font:700 13px/1.2 Figtree,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);transform:translate(-50%,-100%);position:absolute;left:0;top:0}
 .pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--pin)}
@@ -203,13 +204,15 @@ function dropPct(i){const h=i.hist||[];if(h.length<2)return 0;const mx=Math.max(
 function roomKey(r){return r===0||r===1.5?'0':r===1?'1':r===2?'2':'x'}
 function deal(i){const m=med[i.district];return i.ppm&&m?Math.round((i.ppm/m-1)*100):null}
 
-function pass(i){
+function pass(i,loose=false){
   if(F.hidden)return hid.has(i.id);
+  loose=loose||!!F.q;
   if(hid.has(i.id))return false;
   if(F.fav&&!fav.has(i.id))return false;
+  if(!loose){
   if(F.pMax&&i.price&&i.price>F.pMax)return false;
   if(!F.rooms.includes(roomKey(i.rooms)))return false;
-  if(F.cond&&!F.cond.includes(i.cond||'neznamy'))return false;
+  if(F.cond&&!F.cond.includes(i.cond||'neznamy'))return false;}
   if(F.dist&&i.district!==F.dist)return false;
   if(F.neu&&!isNew(i,7))return false;
   if(F.drop&&!dropPct(i))return false;
@@ -247,7 +250,10 @@ function card(i){
 function renderList(){
   const c=$('#cards');
   c.innerHTML=shown.length?shown.slice(0,limit).map(card).join('')+(shown.length>limit?`<button class="more" id="more">Zobraziť ďalšie (${shown.length-limit})</button>`:''):
-   `<div class="empty">Žiadny byt nespĺňa filtre.<br>Skús zvýšiť cenu alebo pridať stav „Neuvedený“.</div>`;
+   `<div class="empty">Žiadny byt nespĺňa filtre.</div>`;
+  const extra=F.q?0:items.filter(i=>!pass(i)&&pass(i,true)).length;
+  if(F.q)c.insertAdjacentHTML('afterbegin','<div class="note">Hľadanie ukazuje všetky byty bez ohľadu na cenu, izby a stav.</div>');
+  else if(extra)c.insertAdjacentHTML('beforeend',`<div class="note">${extra} ďalších bytov skrývajú filtre ceny, izieb a stavu. <button class="more" id="showall">Zobraziť všetky</button></div>`);
   $('#lCount').textContent=`${shown.length} ${shown.length===1?'byt':shown.length<5&&shown.length>0?'byty':'bytov'}`;
 }
 function apply(save=true){
@@ -309,6 +315,7 @@ function initUI(){
   map.on('moveend',()=>{if(F.bounds)apply(false)});
   $('#cards').addEventListener('click',e=>{
     if(e.target.id==='more'){limit+=60;renderList();return}
+    if(e.target.id==='showall'){F.pMax=D.config.cenaMax;$('#pMax').value=F.pMax;$('#pMaxO').textContent=eur(F.pMax);F.rooms.length=0;F.rooms.push('0','1','2','x');F.cond.length=0;F.cond.push('povodny','neznamy','rekonstruovany','novostavba');$$('.chip').forEach(b=>b.setAttribute('aria-pressed','true'));apply();return}
     const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]');
     if(a){e.stopPropagation();const s=a.dataset.a==='fav'?fav:hid;s.has(id)?s.delete(id):s.add(id);store.set('fav',[...fav]);store.set('hid',[...hid]);refreshPin(id);apply(false);return}
     if(e.target.closest('a'))return;
