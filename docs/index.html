@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Byty v Bratislave · mapa</title>
 <meta name="description" content="Realitný bot: byty na predaj v Bratislave z nehnutelnosti.sk, TopReality a Bazoša na jednej mape.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -87,6 +88,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 .pin.sel{background:var(--blue);color:#fff;border-color:var(--blue);z-index:1000;transform:translate(-50%,-100%) scale(1.15)}.pin.sel::after{border-top-color:var(--blue)}
 .pin.gone{opacity:.5;text-decoration:line-through}
 .leaflet-div-icon{background:none;border:0}
+.tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .clu{background:var(--ink);color:var(--bg);border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1.1;font:800 14px Figtree,sans-serif;box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 18%,transparent)}
 .clu small{display:block;white-space:nowrap;font-size:10px;font-weight:600;opacity:.8;margin-top:-3px}
 .leaflet-popup-content-wrapper{border-radius:12px;background:var(--bg);color:var(--ink)}
@@ -189,8 +191,8 @@ const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:'',neu:f
 
 const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([48.148,17.11],12);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
-L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark?'dark_all':'voyager'}/{z}/{x}/{y}{r}.png`,{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/">CARTO</a>'}).addTo(map);
-const cluster=L.markerClusterGroup({maxClusterRadius:48,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:16,
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'tiles-dark':'',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const cluster=L.markerClusterGroup({maxClusterRadius:64,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:16,
   iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>byId[m.options.id]?.price).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
     return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+short(ms[0]):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
 map.addLayer(cluster);
