@@ -14,14 +14,14 @@ OKRUH_KM = 0
 LOKALITA_POVOLENA = ["bratislava"]
 
 # Cenový STROP zberu v eurách (drahšie sa vôbec nesťahuje).
-# Dávame trochu navrch (250k), aby mal cenový slider na stránke priestor hore.
-CENA_MAX = 250000
+# Zbiera sa do 400k, aby sa dalo na mape posunúť cenu aj vyššie.
+CENA_MAX = 400000
 # Spodná hranica zberu (0 = bez spodnej hranice)
 CENA_MIN = 0
 
 # Cenový slider na stránke — predvolené nastavenie posuvníkov.
 SLIDER_MIN = 0
-SLIDER_DEFAULT_MAX = 200000
+SLIDER_DEFAULT_MAX = 250000
 
 # E‑mail posiela len NOVÉ byty do tejto ceny (aby ti nechodili drahšie).
 EMAIL_MAX = 200000

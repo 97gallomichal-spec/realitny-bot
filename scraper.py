@@ -918,7 +918,7 @@ def main():
     todo = [i for i in items.values() if i["portal"] == "nehnutelnosti" and not i.get("detail")
             and not i.get("gone")]
     todo.sort(key=lambda i: i.get("first", ""), reverse=True)
-    for i in todo[:getattr(config, "MAX_DETAILOV_NA_BEH", 150)]:
+    for i in todo[:getattr(config, "MAX_DETAILOV_NA_BEH", 400)]:
         d = nn_detail(i["url"])
         if d is None:
             continue
