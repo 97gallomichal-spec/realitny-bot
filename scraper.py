@@ -248,10 +248,11 @@ def _json_at(txt, start):
     return None
 
 
-def nn_page(page):
-    cats = "&".join(f"categories={c}" for c in getattr(config, "NN_KATEGORIE", NN_CATEGORIES))
+def nn_page(page, cats=None, pfrom=0, pto=None):
+    cats = "&".join(f"categories={c}" for c in (cats or getattr(config, "NN_KATEGORIE", NN_CATEGORIES)))
     url = (f"https://www.nehnutelnosti.sk/vysledky/bratislava/predaj?{cats}"
-           f"&priceTo={config.CENA_MAX}&order=NEWEST&page={page}")
+           + (f"&priceFrom={pfrom}" if pfrom else "")
+           + f"&priceTo={pto or config.CENA_MAX}&order=NEWEST&page={page}")
     raw = fetch(url)
     if not raw:
         return [], 0
@@ -423,10 +424,35 @@ def bz_page(page):
 # inzeráty, ktoré nie sú predaj bytu (prenájom, dopyt realitky)
 NOT_SALE = re.compile(r"\bprenaj|\bna prenajom|chystate sa predavat|mam zaujem|\bkupim\b|\bhladam\b|vymenim")
 
+def nn_slices():
+    """Nehnutelnosti.sk ukáže najviac ~1000 inzerátov na hľadanie (33 strán),
+    preto sa plný zber delí podľa typu bytu a cenových pásiem."""
+    bands, lo = [], 0
+    for hi in (150000, 200000, 250000, 300000, 350000, 400000, 500000, 750000, 1000000):
+        if lo >= config.CENA_MAX:
+            break
+        bands.append((lo, min(hi, config.CENA_MAX)))
+        lo = hi
+    return [([c], a, b) for c in getattr(config, "NN_KATEGORIE", NN_CATEGORIES) for a, b in bands]
+
+
 PORTALS = {"nehnutelnosti": nn_page, "topreality": tr_page, "bazos": bz_page}
 
 
 def crawl(name, fn, known, full):
+    """Prejde portál; nehnutelnosti.sk pri plnom zbere po častiach (limit 1000)."""
+    if name == "nehnutelnosti" and full:
+        got, ok_all = [], True
+        for cats, a, b in nn_slices():
+            part, ok = crawl_pages(f"{name} {cats[0]} {a // 1000}-{b // 1000}k",
+                                   lambda p: nn_page(p, cats, a, b), known, True)
+            got += part
+            ok_all = ok_all and (ok or not part)
+        return got, ok_all
+    return crawl_pages(name, fn, known, full)
+
+
+def crawl_pages(name, fn, known, full):
     """Prejde stránky portálu. Plný beh ide do konca; rýchly končí, keď nič nové."""
     got, page, pages, quiet = [], 1, 1, 0
     limit = getattr(config, "MAX_STRAN_PLNY", 120) if full else getattr(config, "MAX_STRAN", 3)
@@ -926,7 +952,7 @@ def main():
         i["detail"] = NOW_ISO[:10]
         i["placed"] = None
         enrich(i)
-    log(f"   detailov z nehnutelnosti.sk: {min(len(todo), getattr(config, 'MAX_DETAILOV_NA_BEH', 150))}")
+    log(f"   detailov z nehnutelnosti.sk: {min(len(todo), getattr(config, 'MAX_DETAILOV_NA_BEH', 400))}")
     # znovu rozmiestni byty, ktoré ešte nemajú polohu podľa aktuálnej verzie
     for i in items.values():
         if i.get("placed") != PLACE_VER and not i.get("gone"):
