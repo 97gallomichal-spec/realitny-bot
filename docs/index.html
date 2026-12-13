@@ -66,9 +66,12 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 .cp s{color:var(--mute);font-size:13px;white-space:nowrap}
 .ppm{font-size:13px;color:var(--mute);white-space:nowrap}
 .cheap{color:var(--green);font-weight:600}.dear{color:var(--amber);font-weight:600}
-.ct{font-size:14px;line-height:1.3;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ct{color:inherit;text-decoration:none;font-size:14px;line-height:1.3;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cl{font-size:13px;color:var(--mute)}
 .cl i{font-style:normal;color:var(--amber)}
+.ct:hover{text-decoration:underline}
+.openl{display:inline-flex;align-items:center;min-height:36px;margin-top:4px;font-weight:700;font-size:14px;color:var(--blue);text-decoration:none}
+.openl:hover{text-decoration:underline}
 .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .tag{font-size:12px;padding:1px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .tag.w{border-color:color-mix(in srgb,var(--amber) 45%,var(--line));color:var(--amber)}
@@ -240,10 +243,11 @@ function card(i){
   <div>
     <div class="cp"><b>${eur(i.price)}</b>${dp?`<s>${eur(Math.max(...h.map(x=>x[1])))}</s>`:''}</div>
     <div class="ppm">${i.ppm?i.ppm.toLocaleString('sk-SK')+' €/m²':''}${d!=null&&Math.abs(d)>=5?` · <span class="${d<0?'cheap':'dear'}">${d<0?'':'+'}${d} % oproti štvrti</span>`:''}</div>
-    <div class="ct">${esc(i.title)}</div>
+    <a class="ct" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
     <div class="cl">${esc(facts)}${facts?' · ':''}${esc(loc)}${i.prec!=='ulica'?' <i>(presná ulica neuvedená)</i>':''}</div>
     <div class="tags"><span class="tag c-${esc(i.cond)}">${COND[i.cond]||''}</span>${(i.plus||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${(i.warn||[]).map(t=>`<span class="tag w">${esc(t)}</span>`).join('')}
     <span class="tag">${[...new Set([i.portal,...(i.also||[]).map(a=>a.portal)])].map(p=>PORT[p]||esc(p)).join(' + ')}</span></div>
+    <a class="openl" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>
   </div>
   <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Obľúbené" aria-label="Obľúbené">${fav.has(i.id)?'★':'☆'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
 </article>`}
@@ -259,7 +263,7 @@ function renderList(){
 }
 function apply(save=true){
   if(save)store.set('filters',F);
-  let arr=items.filter(pass);
+  let arr=items.filter(i=>pass(i));
   const onMap=arr.filter(i=>i.lat);
   cluster.clearLayers();cluster.addLayers(onMap.map(i=>markers[i.id]||(markers[i.id]=marker(i))));
   if(F.bounds){const b=map.getBounds();arr=arr.filter(i=>i.lat&&b.contains([i.lat,i.lon]))}
@@ -333,7 +337,7 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
   for(const k in by){const a=by[k].sort((x,y)=>x-y);if(a.length>=4)med[k]=a[a.length>>1]}
   const u=new Date(d.updated);$('#upd').textContent=`Aktualizované ${u.toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · Nehnuteľnosti.sk, TopReality, Bazoš`;
   initUI();apply(false);
-  const pts=items.filter(pass).filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length&&!F.dist)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
+  const pts=items.filter(i=>pass(i)).filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length&&!F.dist)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
   const h=decodeURIComponent(location.hash.slice(1));if(byId[h])setTimeout(()=>select(h),300);
   store.set('visit',new Date().toISOString());
   $('#loading').remove();

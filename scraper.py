@@ -422,7 +422,8 @@ def bz_page(page):
 
 
 # inzeráty, ktoré nie sú predaj bytu (prenájom, dopyt realitky)
-NOT_SALE = re.compile(r"\bprenaj|\bna prenajom|chystate sa predavat|mam zaujem|\bkupim\b|\bhladam\b|vymenim")
+NOT_SALE = re.compile(r"\bprenaj|\bna prenajom|chystate sa predavat|mam zaujem|\bkupim\b|\bhladam\b|vymenim"
+                      r"|komercn\w* priestor|obchodn\w* priestor|kancelarsk\w* priestor|hausbot|houseboat")
 
 def nn_slices():
     """Nehnutelnosti.sk ukáže najviac ~1000 inzerátov na hľadanie (33 strán),
@@ -671,16 +672,27 @@ def locate(it, geo):
     if gps and gps[2] <= 500:
         it.update(lat=gps[0], lon=gps[1], prec="ulica", skey=None)
         return
-    if it.get("district"):
-        k, r = geo.district(it["district"])
-        if r:
-            dy, dx = _jitter(it["id"], 0.006)
-            it.update(lat=round(r["lat"] + dy, 6), lon=round(r["lon"] + dx, 6), prec="štvrť", skey=None)
-            return
+    if it.get("district") in DISTRICT_CENTER:
+        c = DISTRICT_CENTER[it["district"]]
+        dy, dx = _jitter(it["id"], c[2])
+        it.update(lat=round(c[0] + dy, 6), lon=round(c[1] + dx, 6), prec="štvrť", skey=None)
+        return
     it.update(lat=None, lon=None, prec=None, skey=None)
 
 
-PLACE_VER = 4
+PLACE_VER = 5
+# približný stred obytnej časti každej mestskej časti (lat, lon, rozptyl)
+DISTRICT_CENTER = {
+    "Staré Mesto": (48.1462, 17.1080, 0.0025), "Ružinov": (48.1545, 17.1640, 0.006),
+    "Vrakuňa": (48.1300, 17.2230, 0.004), "Podunajské Biskupice": (48.1230, 17.2090, 0.004),
+    "Nové Mesto": (48.1700, 17.1320, 0.005), "Rača": (48.2050, 17.1440, 0.004),
+    "Vajnory": (48.2070, 17.2060, 0.003), "Karlova Ves": (48.1560, 17.0600, 0.004),
+    "Dúbravka": (48.1860, 17.0430, 0.004), "Lamač": (48.1950, 17.0520, 0.003),
+    "Devín": (48.1760, 16.9850, 0.003), "Devínska Nová Ves": (48.2090, 16.9800, 0.004),
+    "Záhorská Bystrica": (48.2370, 17.0420, 0.003), "Petržalka": (48.1150, 17.1130, 0.007),
+    "Jarovce": (48.0660, 17.1110, 0.003), "Rusovce": (48.0540, 17.1480, 0.003),
+    "Čunovo": (48.0310, 17.2010, 0.003),
+}
 DETAIL_FIELDS = ["gps", "floor_d", "floors", "elevator", "construction", "year", "ownership"]
 
 # ── Vlastnosti z textu ──────────────────────────────────────────────────────
