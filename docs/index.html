@@ -100,7 +100,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 .pop .open{display:inline-block;margin-top:8px;font-weight:700}
 .leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
 .mtoggle{display:none}
-.boundsbar{position:absolute;z-index:500;top:12px;left:50%;transform:translateX(-50%)}
+.boundsbar{position:absolute;z-index:500;top:12px;left:50%;transform:translateX(-50%);transition:opacity .15s}
+body.popup .boundsbar{opacity:0;pointer-events:none}
 .mapwrap{position:relative;min-height:0;display:flex}
 .mapwrap #map{flex:1}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
@@ -283,7 +284,7 @@ function select(id,fly=true){
     if(g)streetLayer=L.geoJSON(g,{style:{color:'#1757c9',weight:7,opacity:.55,lineCap:'round'},interactive:false}).addTo(map);
     else if(i.prec!=='ulica')streetLayer=L.circle([i.lat,i.lon],{radius:700,color:'#1757c9',weight:2,dashArray:'6 6',fillOpacity:.06,interactive:false}).addTo(map);
     const m=markers[i.id];
-    const go=()=>{if(m&&cluster.hasLayer(m))cluster.zoomToShowLayer(m,()=>m.bindPopup(popup(i),{maxWidth:280,autoPanPadding:[30,30]}).openPopup());else L.popup({maxWidth:280}).setLatLng([i.lat,i.lon]).setContent(popup(i)).openOn(map)};
+    const go=()=>{if(m&&cluster.hasLayer(m))cluster.zoomToShowLayer(m,()=>m.bindPopup(popup(i),{maxWidth:280,autoPanPaddingTopLeft:[30,70],autoPanPaddingBottomRight:[30,30]}).openPopup());else L.popup({maxWidth:280,autoPanPaddingTopLeft:[30,70]}).setLatLng([i.lat,i.lon]).setContent(popup(i)).openOn(map)};
     if(fly){if(streetLayer&&streetLayer.getBounds)map.flyToBounds(streetLayer.getBounds().extend([i.lat,i.lon]),{maxZoom:16,padding:[60,60],duration:.6});else map.flyTo([i.lat,i.lon],16,{duration:.6});map.once('moveend',go)}else go();
   }
   if(location.hash.slice(1)!==encodeURIComponent(id))history.replaceState(null,'','#'+encodeURIComponent(id));
@@ -313,6 +314,7 @@ function initUI(){
   $('#fQ').value=F.q;let t;$('#fQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{F.q=e.target.value.trim();apply()},200)};
   $('#sort').value=F.sort;$('#sort').onchange=e=>{F.sort=e.target.value;apply()};
   map.on('moveend',()=>{if(F.bounds)apply(false)});
+  map.on('popupopen',()=>document.body.classList.add('popup'));map.on('popupclose',()=>document.body.classList.remove('popup'));
   $('#cards').addEventListener('click',e=>{
     if(e.target.id==='more'){limit+=60;renderList();return}
     if(e.target.id==='showall'){F.pMax=D.config.cenaMax;$('#pMax').value=F.pMax;$('#pMaxO').textContent=eur(F.pMax);F.rooms.length=0;F.rooms.push('0','1','2','x');F.cond.length=0;F.cond.push('povodny','neznamy','rekonstruovany','novostavba');$$('.chip').forEach(b=>b.setAttribute('aria-pressed','true'));apply();return}
