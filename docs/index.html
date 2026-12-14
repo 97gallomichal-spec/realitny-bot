@@ -107,6 +107,18 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);min
 body.popup .boundsbar{opacity:0;pointer-events:none}
 .mapwrap{position:relative;min-height:0;display:flex}
 .mapwrap #map{flex:1}
+.dbtn{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;cursor:pointer;white-space:nowrap;font-size:15px}
+.dbtn[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);font-weight:600}
+.dpanel{position:fixed;z-index:2500;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);width:280px;max-height:min(70vh,560px);display:flex;flex-direction:column}
+.dpanel[hidden]{display:none}
+.dpanel .dl{overflow-y:auto;padding:6px}
+.dpanel label{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer}
+.dpanel label:hover{background:var(--soft)}
+.dpanel input{width:18px;height:18px;accent-color:var(--blue);margin:0}
+.dpanel label span{margin-left:auto;color:var(--mute);font-size:13px}
+.dpanel .df{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.dpanel .df button{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.dpanel .df button.ok{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
 @media(max-width:900px){
  main{grid-template-columns:minmax(0,1fr)}
@@ -149,13 +161,17 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
     <button class="chip" data-v="rekonstruovany">Zrekonštr.</button>
     <button class="chip" data-v="novostavba">Novostavba</button>
   </div>
-  <select id="fDist" aria-label="Mestská časť"><option value="">Celá Bratislava</option></select>
+  <button class="dbtn" id="fDist" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Celá Bratislava ▾</button>
   <button class="tgl" id="fNew" aria-pressed="false">Len nové (7 dní)</button>
   <button class="tgl" id="fDrop" aria-pressed="false">Zlacnené</button>
   <button class="tgl" id="fPriv" aria-pressed="false">Bez RK</button>
   <button class="tgl" id="fFav" aria-pressed="false">★ Obľúbené</button>
   <button class="tgl" id="fHidden" aria-pressed="false">Skryté</button>
   <input type="search" id="fQ" placeholder="Ulica, slovo…" aria-label="Hľadať">
+</div>
+<div class="dpanel" id="dPanel" hidden role="dialog" aria-label="Mestské časti">
+  <div class="dl" id="dList"></div>
+  <div class="df"><button id="dAll">Celá Bratislava</button><button class="ok" id="dOk">Hotovo</button></div>
 </div>
 <main>
   <section id="list" aria-label="Zoznam bytov">
@@ -192,7 +208,8 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('rb:'+k))??d}ca
 let D=null, items=[], byId={}, med={}, shown=[], limit=60, sel=null, streetLayer=null;
 const fav=new Set(store.get('fav',[])), hid=new Set(store.get('hid',[]));
 const lastVisit=store.get('visit',null);
-const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:'',neu:false,drop:false,priv:false,fav:false,hidden:false,q:'',sort:'new',bounds:false},store.get('filters',{}));
+const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:[],neu:false,drop:false,priv:false,fav:false,hidden:false,q:'',sort:'new',bounds:false},store.get('filters',{}));
+if(!Array.isArray(F.dist))F.dist=F.dist?[F.dist]:[];
 
 const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([48.148,17.11],12);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
@@ -217,7 +234,7 @@ function pass(i,loose=false){
   if(F.pMax&&i.price&&i.price>F.pMax)return false;
   if(!F.rooms.includes(roomKey(i.rooms)))return false;
   if(F.cond&&!F.cond.includes(i.cond||'neznamy'))return false;}
-  if(F.dist&&i.district!==F.dist)return false;
+  if(F.dist.length&&!F.dist.includes(i.district))return false;
   if(F.neu&&!isNew(i,7))return false;
   if(F.drop&&!dropPct(i))return false;
   if(F.priv&&!i.private)return false;
@@ -311,8 +328,22 @@ function initUI(){
   const chips=(sel,arr)=>{$$(sel+' .chip').forEach(b=>{b.setAttribute('aria-pressed',arr.includes(b.dataset.v));b.onclick=()=>{const v=b.dataset.v,k=arr.indexOf(v);k<0?arr.push(v):arr.length>1&&arr.splice(k,1);b.setAttribute('aria-pressed',arr.includes(v));apply()}})};
   chips('#fRooms',F.rooms);chips('#fCond',F.cond);
   const ds=[...new Set(items.map(i=>i.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
-  $('#fDist').insertAdjacentHTML('beforeend',ds.map(d=>`<option>${esc(d)}</option>`).join(''));$('#fDist').value=F.dist;
-  $('#fDist').onchange=e=>{F.dist=e.target.value;apply();const pts=shown.filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:15})};
+  const dCnt={};items.filter(i=>!i.gone).forEach(i=>{if(i.district)dCnt[i.district]=(dCnt[i.district]||0)+1});
+  F.dist=F.dist.filter(d=>ds.includes(d));
+  $('#dList').innerHTML=ds.map(d=>`<label><input type="checkbox" value="${esc(d)}"${F.dist.includes(d)?' checked':''}> ${esc(d)}<span>${dCnt[d]||0}</span></label>`).join('');
+  const dLabel=()=>{const n=F.dist.length;$('#fDist').textContent=(n===0?'Celá Bratislava':n<=2?F.dist.join(', '):n+(n<5?' mestské časti':' mestských častí'))+' ▾';$('#fDist').setAttribute('aria-pressed',n?'true':'false')};
+  const fitDist=()=>{const pts=shown.filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:15})};
+  let dBefore='';
+  const dOpen=()=>{const b=$('#fDist').getBoundingClientRect(),p=$('#dPanel');p.hidden=false;p.style.top=(b.bottom+6)+'px';p.style.left=Math.max(8,Math.min(b.left,innerWidth-p.offsetWidth-8))+'px';$('#fDist').setAttribute('aria-expanded','true');dBefore=F.dist.join('|')};
+  const dClose=()=>{if($('#dPanel').hidden)return;$('#dPanel').hidden=true;$('#fDist').setAttribute('aria-expanded','false');if(F.dist.join('|')!==dBefore)fitDist()};
+  $('#fDist').onclick=e=>{e.stopPropagation();$('#dPanel').hidden?dOpen():dClose()};
+  $('#dList').onchange=()=>{F.dist=$$('#dList input:checked').map(x=>x.value);dLabel();apply()};
+  $('#dAll').onclick=()=>{$$('#dList input').forEach(x=>x.checked=false);F.dist=[];dLabel();apply()};
+  $('#dOk').onclick=dClose;
+  document.addEventListener('click',e=>{if(!$('#dPanel').hidden&&!e.target.closest('#dPanel'))dClose()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')dClose()});
+  $('.filters').addEventListener('scroll',dClose);addEventListener('resize',dClose);
+  dLabel();
   for(const [id,k] of [['#fNew','neu'],['#fDrop','drop'],['#fPriv','priv'],['#fFav','fav'],['#fHidden','hidden'],['#fBounds','bounds']]){
     const b=$(id);b.setAttribute('aria-pressed',!!F[k]);b.onclick=()=>{F[k]=!F[k];b.setAttribute('aria-pressed',F[k]);apply()}}
   $('#fQ').value=F.q;let t;$('#fQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{F.q=e.target.value.trim();apply()},200)};
@@ -337,7 +368,7 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
   for(const k in by){const a=by[k].sort((x,y)=>x-y);if(a.length>=4)med[k]=a[a.length>>1]}
   const u=new Date(d.updated);$('#upd').textContent=`Aktualizované ${u.toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · Nehnuteľnosti.sk, TopReality, Bazoš`;
   initUI();apply(false);
-  const pts=items.filter(i=>pass(i)).filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length&&!F.dist)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
+  const pts=items.filter(i=>pass(i)).filter(i=>i.lat).map(i=>[i.lat,i.lon]);if(pts.length&&!F.dist.length)map.fitBounds(pts,{padding:[30,30],maxZoom:13});
   const h=decodeURIComponent(location.hash.slice(1));if(byId[h])setTimeout(()=>select(h),300);
   store.set('visit',new Date().toISOString());
   $('#loading').remove();
