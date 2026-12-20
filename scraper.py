@@ -414,7 +414,8 @@ STREET_RX = re.compile(
 NOT_STREET = {"Slovensku", "Bratislave", "Bratislava", "Petržalke", "Ružinove", "Dúbravke",
               "Rači", "Kramároch", "Kolibe", "Trnávke", "Prievoze", "Vrakuni", "Lamači",
               "Devíne", "Jarovciach", "Rusovciach", "Čunove", "Vajnoroch", "Nivách",
-              "Dlhých", "Mieste", "Meste", "Predaj", "Prenájom", "Kúpu", "Ponuke"}
+              "Dlhých", "Mieste", "Meste", "Predaj", "Prenájom", "Kúpu", "Ponuke",
+              "Ponúkame", "Ponúkam", "Prenajmem", "Prenajmeme", "Predám", "Dlhodobo", "Dlhodobý"}
 
 
 _bz_step = [20]  # počet inzerátov na stranu (Bazoš ho mení, zistí sa z odkazov na 1. strane)
@@ -772,15 +773,19 @@ def energy_snippets(text):
 
 _E_AMOUNT = [
     # „energie 150 €", „energie a správcovské poplatky: 150 €", „zálohy na energie cca 120 eur"
-    re.compile(r"(?:energi\w*|zaloh\w* na (?:energi|sluzb|byv)\w*|sluzb\w* spojen\w*(?: s uzivanim\w*)?(?: bytu)?"
+    re.compile(r"(?<!s )(?<!so )(?<!vratane )(?<!bez )(?:energi\w*|zaloh\w* na (?:energi|sluzb|byv)\w*|sluzb\w* spojen\w*(?: s uzivanim\w*)?(?: bytu)?"
                r"|poplatk\w* (?:za|na) (?:sluzb|energi|byt)\w*|spravcovsk\w* poplatk\w*|mesacn\w* poplatk\w*)"
-               r"[^0-9\n€]{0,45}?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:€|eur|,-|e\b)"),
+               r"(?:(?!spolu|celk|najom|najm|internet|tv\b|=|vratane)[^0-9\n€]){0,45}?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:€|eur|,-|e\b)"),
     # „+ energie 235" (bez €)
     re.compile(r"\+\s*(?:zalohy na |cca )?energi\w*\s*(?:cca|vo vyske|:|-)?\s*(\d{2,3})\b(?!\s*m)"),
     # „+ 150 € energie", „500 + 200 energie"
-    re.compile(r"(?:\+|plus)\s*(?:cca\s*)?(\d{2,3})\s*(?:€|eur|,-)?\s*(?:/\s*mes\w*\s*|mesacne\s*)?(?:za\s*|na\s*)?"
+    re.compile(r"(?:\+|plus)\s*(?:cca\s*)?(\d{2,3})\s*(?:€|eur\w*|,-)?\s*(?:/\s*mes\w*\s*|mesacne\s*)?(?:za\s*|na\s*)?"
                r"(?:energi|zaloh|sluzb|poplat|en\.)"),
 ]
+# celková suma vrátane energií: energie = celkom − nájom
+_E_TOTAL = re.compile(r"(?:s energiami|vratane energii|so vsetkymi poplatkami|\bspolu\b|\bcelkom\b|celkov\w* (?:cena|naklad\w*|suma|mesacn\w*))"
+                      r"[^0-9\n€]{0,40}?(\d{3,4})\s*(?:€|eur)")
+_E_TOTAL2 = re.compile(r"(\d{3,4})\s*(?:€|eur\w*)(?:\s*/\s*mes\w*|\s*mesacne)?\s*,?\s*(?:aj )?(?:vratane (?:vsetkych )?energii|s energiami|so vsetkymi poplatkami)")
 _E_INC = re.compile(r"vratane (?:vsetkych )?(?:energi|poplatkov|nakladov|zaloh|sluzieb)|energie (?:su )?(?:uz )?(?:v cene|zahrnut)"
                     r"|v cene (?:su |je |aj )?(?:vsetky )?(?:energi|poplatky|zalohy)|cena (?:je )?(?:aj )?s energiami"
                     r"|(?:cena|najom\w*) (?:aj )?(?:so? )?vsetk\w* (?:poplatk|energi)|vsetko v cene|vratane energii"
@@ -792,16 +797,20 @@ def energy_from(it):
     """(suma, v_cene, zdroj) – zdroj 'portal' | 'text' | None."""
     pc = it.get("pc")
     if pc and (pc[0] or pc[1]):
-        v = pc[0] if pc[0] and 10 <= pc[0] <= 800 else None
-        if v or pc[1]:
+        v = pc[0] if pc[0] and 40 <= pc[0] <= 800 else None
+        if v or (pc[1] and not pc[0]):
             return v, bool(pc[1] and not v), "portal"
     t = norm(f"{it.get('title', '')} . {it.get('desc', '')} . {it.get('etxt', '')}")
     price = it.get("price") or 0
-    for rx in _E_AMOUNT:
+    for rx in (_E_AMOUNT[2], _E_AMOUNT[1], _E_AMOUNT[0]):
         for m in rx.finditer(t):
             v = float(m.group(1).replace(",", "."))
-            if 20 <= v <= 700 and abs(v - price) > 1:
+            if 40 <= v <= 700 and abs(v - price) > 1 and (not price or v < 0.8 * price):
                 return v, False, "text"
+    for m in list(_E_TOTAL.finditer(t)) + list(_E_TOTAL2.finditer(t)):
+        diff = float(m.group(1)) - price
+        if price and 40 <= diff <= 700 and diff < 0.8 * price:
+            return diff, False, "text"
     if _E_INC.search(t):
         return None, True, "text"
     return None, False, None

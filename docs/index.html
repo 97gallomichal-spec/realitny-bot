@@ -122,7 +122,7 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
 .mode{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--soft)}
 .mode a{display:block;padding:7px 16px;border-radius:9px;text-decoration:none;color:var(--ink);font-weight:600;white-space:nowrap}
 .mode a[aria-current=page]{background:var(--ink);color:var(--bg)}
-.en{font-size:13px;color:var(--mute);white-space:nowrap}
+.en{font-size:13px;color:var(--mute)}
 .en b{color:var(--ink);font-weight:700}
 .en i{font-style:normal;color:var(--amber)}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
@@ -292,7 +292,7 @@ function card(i){
 function enLine(i){
   if(i.energy)return `<div class="en">+ ${eur(i.energy)} energie = <b>${eur(total(i))}</b> mesačne</div>`;
   if(i.einc)return `<div class="en"><b>energie v cene</b></div>`;
-  if(i.eest)return `<div class="en"><i>energie neuvedené</i> · odhad ~${eur(i.eest)} → <b>≈ ${eur(total(i))}</b></div>`;
+  if(i.eest)return `<div class="en">+ ~${eur(i.eest)} energie <i title="Inzerát energie neuvádza – odhad podľa plochy bytu z inzerátov, ktoré ich uvádzajú">(odhad)</i> ≈ <b>${eur(total(i))}</b></div>`;
   return ''}
 function renderList(){
   const c=$('#cards');
