@@ -119,6 +119,12 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
 .dpanel .df{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
 .dpanel .df button{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
 .dpanel .df button.ok{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.mode{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--soft)}
+.mode a{display:block;padding:7px 16px;border-radius:9px;text-decoration:none;color:var(--ink);font-weight:600;white-space:nowrap}
+.mode a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.en{font-size:13px;color:var(--mute);white-space:nowrap}
+.en b{color:var(--ink);font-weight:700}
+.en i{font-style:normal;color:var(--amber)}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
 @media(max-width:900px){
  main{grid-template-columns:minmax(0,1fr)}
@@ -129,14 +135,15 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
  .stats{display:none}
  h1{font-size:19px}
 }
-@media(max-width:600px){.card{grid-template-columns:96px minmax(0,1fr)}.ph{width:96px;height:84px}input[type=search]{width:130px}}
+@media(max-width:600px){.mode a{padding:6px 11px}.card{grid-template-columns:96px minmax(0,1fr)}.ph{width:96px;height:84px}input[type=search]{width:130px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="loading" id="loading">Načítavam byty…</div>
 <header>
-  <h1>Byty v Bratislave<small id="upd">&nbsp;</small></h1>
+  <h1 id="ttl">Byty v Bratislave<small id="upd">&nbsp;</small></h1>
+  <nav class="mode" aria-label="Kúpa alebo prenájom"><a href="./?kupa" id="mSale">Kúpa</a><a href="./?prenajom" id="mRent">Prenájom</a></nav>
   <div class="stats">
     <div><b id="sCount">–</b>zobrazených</div>
     <div><b id="sNew">–</b>nových za 7 dní</div>
@@ -204,8 +211,21 @@ const short=v=>!v?'dohodou':v>=1e6?(v/1e6).toFixed(2).replace('.',',')+' M':Math
 const PORT={nehnutelnosti:'Nehnuteľnosti',topreality:'TopReality',bazos:'Bazoš'};
 const COND={povodny:'Pôvodný stav',neznamy:'Stav neuvedený',rekonstruovany:'Zrekonštruovaný',novostavba:'Novostavba'};
 const ROOMS=r=>r===0?'Garsónka':r===1.5?'Dvojgarsónka':r?r+'-izb.':'';
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('rb:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('rb:'+k,JSON.stringify(v))}catch{}}};
-let D=null, items=[], byId={}, med={}, shown=[], limit=60, sel=null, streetLayer=null;
+const qs=new URLSearchParams(location.search);
+const RENT=qs.has('prenajom')||(!qs.has('kupa')&&localStorage.getItem('rb:mode')==='rent');
+try{localStorage.setItem('rb:mode',RENT?'rent':'sale')}catch{}
+if(RENT&&!qs.has('prenajom'))history.replaceState(null,'','?prenajom'+location.hash);
+const PFX=RENT?'rbr:':'rb:';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(PFX+k))??d}catch{return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch{}}};
+// prenájom: koľko naozaj zaplatíš mesačne (nájom + energie; odhad, ak ich inzerát neuvádza)
+const en=i=>i.energy??(i.einc?0:i.eest||0);
+const total=i=>i.price?(RENT?i.price+en(i):i.price):null;
+const pinTxt=v=>!v?'dohodou':RENT?Math.round(v).toLocaleString('sk-SK')+' €':short(v)+' €';
+document.getElementById(RENT?'mRent':'mSale').setAttribute('aria-current','page');
+if(RENT){document.title='Prenájom bytov v Bratislave';document.getElementById('ttl').firstChild.textContent='Prenájom bytov v Bratislave';
+  document.querySelector('label[for=pMax]').textContent='Spolu do';document.getElementById('loading').textContent='Načítavam byty na prenájom…';
+  document.querySelector('#sort option[value=price]').textContent='Najlacnejšie (s energiami)'}
+let pmTop=Infinity, D=null, items=[], byId={}, med={}, shown=[], limit=60, sel=null, streetLayer=null;
 const fav=new Set(store.get('fav',[])), hid=new Set(store.get('hid',[]));
 const lastVisit=store.get('visit',null);
 const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:[],neu:false,drop:false,priv:false,fav:false,hidden:false,q:'',sort:'new',bounds:false},store.get('filters',{}));
@@ -215,8 +235,8 @@ const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([48.148,17.
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'tiles-dark':'',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const cluster=L.markerClusterGroup({maxClusterRadius:z=>z>=16?26:z>=14?44:64,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:19,
-  iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>byId[m.options.id]?.price).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
-    return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+short(ms[0]):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
+  iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>total(byId[m.options.id]||{})).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?40:n<50?48:56;
+    return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+(RENT?Math.round(ms[0])+' €':short(ms[0])):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
 map.addLayer(cluster);
 const markers={};
 
@@ -231,7 +251,7 @@ function pass(i,loose=false){
   if(hid.has(i.id))return false;
   if(F.fav&&!fav.has(i.id))return false;
   if(!loose){
-  if(F.pMax&&i.price&&i.price>F.pMax)return false;
+  if(F.pMax&&F.pMax<pmTop&&i.price&&total(i)>F.pMax)return false;
   if(!F.rooms.includes(roomKey(i.rooms)))return false;
   if(F.cond&&!F.cond.includes(i.cond||'neznamy'))return false;}
   if(F.dist.length&&!F.dist.includes(i.district))return false;
@@ -242,11 +262,11 @@ function pass(i,loose=false){
     if(!F.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/\s+/).every(w=>t.includes(w)))return false}
   return !i.gone;
 }
-const SORTS={new:(a,b)=>b.first.localeCompare(a.first),price:(a,b)=>(a.price||9e9)-(b.price||9e9),ppm:(a,b)=>(a.ppm||9e9)-(b.ppm||9e9),
+const SORTS={new:(a,b)=>b.first.localeCompare(a.first),price:(a,b)=>(total(a)||9e9)-(total(b)||9e9),ppm:(a,b)=>(a.ppm||9e9)-(b.ppm||9e9),
   deal:(a,b)=>(deal(a)??99)-(deal(b)??99),area:(a,b)=>(b.area||0)-(a.area||0)};
 
 function pinHtml(i){const c=['pin'];if(isNew(i,1))c.push('new');if(fav.has(i.id))c.push('fav');if(i.prec!=='ulica')c.push('approx');if(sel===i.id)c.push('sel');
-  return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${i.price?short(i.price)+' €':'dohodou'}</div>`}
+  return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${pinTxt(total(i))}</div>`}
 function marker(i){
   const m=L.marker([i.lat,i.lon],{id:i.id,icon:L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}),title:i.title,keyboard:true,riseOnHover:true});
   m.on('click',()=>select(i.id,false));return m}
@@ -258,7 +278,7 @@ function card(i){
   return `<article class="card${sel===i.id?' sel':''}" data-id="${esc(i.id)}" tabindex="0">
   <div class="ph" ${i.image?`style="background-image:url('${esc(i.image)}')"`:''}>${i.image?'':'<span>bez fotky</span>'}${isNew(i,1)?'<em class="badge">NOVÉ</em>':lastVisit&&i.first>lastVisit?'<em class="badge" style="background:var(--blue)">od min. návštevy</em>':''}${dp?`<em class="badge drop">−${dp} %</em>`:''}</div>
   <div>
-    <div class="cp"><b>${eur(i.price)}</b>${dp?`<s>${eur(Math.max(...h.map(x=>x[1])))}</s>`:''}</div>
+    <div class="cp"><b>${eur(i.price)}${RENT&&i.price?'<small style="font-size:13px;font-weight:600"> /mes.</small>':''}</b>${dp?`<s>${eur(Math.max(...h.map(x=>x[1])))}</s>`:''}</div>${RENT&&i.price?enLine(i):''}
     <div class="ppm">${i.ppm?i.ppm.toLocaleString('sk-SK')+' €/m²':''}${d!=null&&Math.abs(d)>=5?` · <span class="${d<0?'cheap':'dear'}">${d<0?'':'+'}${d} % oproti štvrti</span>`:''}</div>
     <a class="ct" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
     <div class="cl">${esc(facts)}${facts?' · ':''}${esc(loc)}${i.prec!=='ulica'?' <i>(presná ulica neuvedená)</i>':''}</div>
@@ -269,6 +289,11 @@ function card(i){
   <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Obľúbené" aria-label="Obľúbené">${fav.has(i.id)?'★':'☆'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
 </article>`}
 
+function enLine(i){
+  if(i.energy)return `<div class="en">+ ${eur(i.energy)} energie = <b>${eur(total(i))}</b> mesačne</div>`;
+  if(i.einc)return `<div class="en"><b>energie v cene</b></div>`;
+  if(i.eest)return `<div class="en"><i>energie neuvedené</i> · odhad ~${eur(i.eest)} → <b>≈ ${eur(total(i))}</b></div>`;
+  return ''}
 function renderList(){
   const c=$('#cards');
   c.innerHTML=shown.length?shown.slice(0,limit).map(card).join('')+(shown.length>limit?`<button class="more" id="more">Zobraziť ďalšie (${shown.length-limit})</button>`:''):
@@ -312,7 +337,7 @@ function select(id,fly=true){
 }
 function popup(i){
   const loc=[i.street,i.district].filter(Boolean).join(', ');
-  return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${eur(i.price)}</b>${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
+  return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${eur(i.price)}${RENT&&i.price?' /mes.':''}</b>${RENT&&i.price?enLine(i):''}${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
   <div>${esc([ROOMS(i.rooms),i.area?i.area+' m²':''].filter(Boolean).join(' · '))}</div><div class="cl">${esc(loc)}${i.prec!=='ulica'?' (približne)':''}</div>
   <div class="cl">Pridané ${new Date(i.first).toLocaleDateString('sk-SK')}${i.seller?' · '+esc(i.seller):''}</div>
   <a class="open" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť na ${PORT[i.portal]||'portáli'} →</a>${(i.also||[]).map(a=>`<br><a href="${esc(a.url)}" target="_blank" rel="noopener">aj na ${PORT[a.portal]||esc(a.portal)}</a>`).join('')}</div>`;
@@ -320,10 +345,12 @@ function popup(i){
 
 function initUI(){
   const cfg=D.config;
-  const pm=$('#pMax');pm.max=cfg.cenaMax;pm.min=Math.max(30000,cfg.sliderMin||0);
-  F.pMax=Math.min(F.pMax||cfg.sliderMax,cfg.cenaMax);pm.value=F.pMax;
-  const po=()=>$('#pMaxO').textContent=eur(+pm.value);po();
+  const pm=$('#pMax');
+  if(RENT){pm.min=300;pm.step=25;pmTop=cfg.cenaMax+300;pm.max=pmTop}else{pm.max=cfg.cenaMax;pm.min=Math.max(30000,cfg.sliderMin||0)}
+  F.pMax=Math.min(F.pMax||(RENT?pmTop:cfg.sliderMax),RENT?pmTop:cfg.cenaMax);pm.value=F.pMax;
+  const po=()=>$('#pMaxO').textContent=+pm.value>=pmTop?'bez limitu':eur(+pm.value);po();
   pm.addEventListener('input',()=>{F.pMax=+pm.value;po();apply()});
+  if(!F.cond&&RENT)F.cond=['povodny','neznamy','rekonstruovany','novostavba'];
   if(!F.cond)F.cond=cfg.stavMode==='prisny'?['povodny']:cfg.stavMode==='vsetko'?['povodny','neznamy','rekonstruovany','novostavba']:['povodny','neznamy'];
   const chips=(sel,arr)=>{$$(sel+' .chip').forEach(b=>{b.setAttribute('aria-pressed',arr.includes(b.dataset.v));b.onclick=()=>{const v=b.dataset.v,k=arr.indexOf(v);k<0?arr.push(v):arr.length>1&&arr.splice(k,1);b.setAttribute('aria-pressed',arr.includes(v));apply()}})};
   chips('#fRooms',F.rooms);chips('#fCond',F.cond);
@@ -352,7 +379,7 @@ function initUI(){
   map.on('popupopen',()=>document.body.classList.add('popup'));map.on('popupclose',()=>document.body.classList.remove('popup'));
   $('#cards').addEventListener('click',e=>{
     if(e.target.id==='more'){limit+=60;renderList();return}
-    if(e.target.id==='showall'){F.pMax=D.config.cenaMax;$('#pMax').value=F.pMax;$('#pMaxO').textContent=eur(F.pMax);F.rooms.length=0;F.rooms.push('0','1','2','x');F.cond.length=0;F.cond.push('povodny','neznamy','rekonstruovany','novostavba');$$('.chip').forEach(b=>b.setAttribute('aria-pressed','true'));apply();return}
+    if(e.target.id==='showall'){F.pMax=+$('#pMax').max;$('#pMax').value=F.pMax;$('#pMax').dispatchEvent(new Event('input'));F.rooms.length=0;F.rooms.push('0','1','2','x');F.cond.length=0;F.cond.push('povodny','neznamy','rekonstruovany','novostavba');$$('.chip').forEach(b=>b.setAttribute('aria-pressed','true'));apply();return}
     const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]');
     if(a){e.stopPropagation();const s=a.dataset.a==='fav'?fav:hid;s.has(id)?s.delete(id):s.add(id);store.set('fav',[...fav]);store.set('hid',[...hid]);refreshPin(id);apply(false);return}
     if(e.target.closest('a'))return;
@@ -362,7 +389,7 @@ function initUI(){
   addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(byId[id]&&id!==sel)select(id)});
 }
 
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
+fetch((RENT?'rent.json?':'data.json?')+Date.now()).then(r=>r.json()).then(d=>{
   D=d;items=d.items;items.forEach(i=>{byId[i.id]=i;i.cond=i.cond||'neznamy'});
   const by={};items.filter(i=>i.ppm&&i.district&&!i.gone).forEach(i=>(by[i.district]??=[]).push(i.ppm));
   for(const k in by){const a=by[k].sort((x,y)=>x-y);if(a.length>=4)med[k]=a[a.length>>1]}

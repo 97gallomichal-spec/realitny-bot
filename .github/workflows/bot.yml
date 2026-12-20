@@ -16,7 +16,7 @@ concurrency:
 jobs:
   hladaj:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - name: Stiahni projekt
         uses: actions/checkout@v4
@@ -31,7 +31,12 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+        continue-on-error: true
         run: python scraper.py
+
+      - name: Spusti bota (byty na prenájom)
+        continue-on-error: true
+        run: python scraper.py --rent
 
       - name: Ulož nájdené inzeráty späť do projektu
         run: |

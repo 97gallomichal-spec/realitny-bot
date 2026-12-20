@@ -9,12 +9,25 @@ portály, nové byty zakreslí na mapu a pošle e-mailom.
 
 ## Čo bot hľadá (predvolené)
 - **Lokalita:** len Bratislava (všetky mestské časti)
-- **Cena:** zbiera do 250 000 €, na stránke a v e-maile predvolene do 200 000 €
+- **Cena:** zbiera do 400 000 €, na stránke predvolene do 250 000 €, v e-maile do 200 000 €
 - **Typy:** garsónka, dvojgarsónka, 1-izbový, 2-izbový
 - **Stav:** e-mail posiela len pôvodný stav a neuvedený stav. Na mape sa dajú
   zapnúť aj zrekonštruované a novostavby.
 
 Kritériá sa menia v súbore [`config.py`](config.py).
+
+## Prenájom
+Na stránke je prepínač **Kúpa / Prenájom** (odkaz `…/realitny-bot/?prenajom`).
+Bot zbiera aj byty na prenájom (rovnaké typy, do 1 500 €/mes., nastaviteľné v `config.py`).
+
+Pri prenájme stránka ukazuje **cenu aj s energiami**. Energie zisťuje takto:
+1. z poľa „energie“ na Nehnuteľnosti.sk,
+2. inak z textu inzerátu (napr. „+ energie 150 €“, „zálohy na energie cca 120 eur“),
+3. ak inzerát píše „vrátane energií“, ukáže „energie v cene“,
+4. ak ich inzerát vôbec neuvádza, ukáže **odhad** podľa plochy bytu, vypočítaný z
+   inzerátov, ktoré ich uvádzajú. Odhad je vždy zreteľne označený.
+
+Posuvník „Spolu do“ aj zoradenie „Najlacnejšie“ počítajú s nájmom aj energiami.
 
 ## Portály
 | Portál | Ako sa číta |

@@ -26,6 +26,10 @@ SLIDER_DEFAULT_MAX = 250000
 # E‑mail posiela len NOVÉ byty do tejto ceny (aby ti nechodili drahšie).
 EMAIL_MAX = 200000
 
+# Prenájom (druhá záložka na stránke): max. mesačný nájom bez energií
+CENA_MAX_PRENAJOM = 1500
+EMAIL_PRENAJOM = False         # e-maily o nových prenájmoch (zatiaľ vypnuté)
+
 # Aké typy bytov hľadáme. Bot hľadá tieto kľúčové slová v nadpise + popise.
 # garsónka, 1-izbový, 2-izbový, dvojgarsónka
 TYPY_REGEX = [

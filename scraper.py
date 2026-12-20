@@ -39,6 +39,17 @@ SEEN_FILE = os.path.join(DATA_DIR, "seen.json")
 GEO_FILE = os.path.join(DATA_DIR, "geocache.json")
 WEB_DATA = os.path.join(DOCS_DIR, "data.json")
 
+# Režim prenájmu (python scraper.py --rent): vlastná databáza aj dáta pre stránku,
+# geokódovacia pamäť je spoločná.
+RENT = "--rent" in sys.argv
+if RENT:
+    DB_FILE = os.path.join(DATA_DIR, "rent.json")
+    SEEN_FILE = os.path.join(DATA_DIR, "rent_seen.json")
+    WEB_DATA = os.path.join(DOCS_DIR, "rent.json")
+PRICE_MAX = getattr(config, "CENA_MAX_PRENAJOM", 1500) if RENT else config.CENA_MAX
+PRICE_MIN = 0 if RENT else (config.CENA_MIN or 0)
+PRICE_FLOOR = 150 if RENT else 1000   # menej = nezmysel (záloha, cena za m², omyl)
+
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 NOMINATIM_UA = "realitny-bot/2.0 (osobne hladanie bytu; github.com/97gallomichal-spec/realitny-bot)"
@@ -250,9 +261,9 @@ def _json_at(txt, start):
 
 def nn_page(page, cats=None, pfrom=0, pto=None):
     cats = "&".join(f"categories={c}" for c in (cats or getattr(config, "NN_KATEGORIE", NN_CATEGORIES)))
-    url = (f"https://www.nehnutelnosti.sk/vysledky/bratislava/predaj?{cats}"
+    url = (f"https://www.nehnutelnosti.sk/vysledky/bratislava/{'prenajom' if RENT else 'predaj'}?{cats}"
            + (f"&priceFrom={pfrom}" if pfrom else "")
-           + f"&priceTo={pto or config.CENA_MAX}&order=NEWEST&page={page}")
+           + f"&priceTo={pto or PRICE_MAX}&order=NEWEST&page={page}")
     raw = fetch(url)
     if not raw:
         return [], 0
@@ -321,7 +332,39 @@ def nn_detail(url):
             for a in par.get("attributes") or []:
                 if isinstance(a, dict) and a.get("label") == "Vlastníctvo":
                     out["ownership"] = a.get("value")
+            pc = (par.get("price") or {}).get("powerCosts") if isinstance(par.get("price"), dict) else None
+            if isinstance(pc, dict):
+                v = num(pc.get("value")) if isinstance(pc.get("value"), str) and not pc["value"].startswith("$") else None
+                inc = pc.get("areIncluded") is True
+                if v or inc:
+                    out["pc"] = [v, inc]
+    if RENT:
+        out["etxt"] = energy_snippets(_longest_desc(t))
     return out
+
+
+def _longest_desc(t):
+    best = ""
+    for m in re.finditer(r'"description"\s*:\s*"((?:[^"\\]|\\.){80,})"', t):
+        if len(m.group(1)) > len(best):
+            best = m.group(1)
+    try:
+        return json.loads('"' + best + '"')
+    except Exception:
+        return best
+
+
+def text_detail(it):
+    """Celý popis inzerátu z TopReality / Bazoša (kvôli energiám pri prenájme)."""
+    raw = fetch(it["url"], delay=2.5 if it["portal"] == "bazos" else 1.5)
+    if not raw:
+        return None
+    if it["portal"] == "bazos":
+        m = re.search(r"class=popisdetail>(.*?)</div>", raw, re.S)
+        txt = html.unescape(re.sub(r"<[^>]+>", " ", m.group(1))) if m else ""
+    else:
+        txt = _longest_desc(raw)
+    return {"etxt": energy_snippets(txt)}
 
 
 # ── Portál: TopReality.sk ───────────────────────────────────────────────────
@@ -332,8 +375,8 @@ TR_TYPES = [101, 108, 102, 103]
 def tr_page(page):
     types = "&".join(f"type%5B%5D={t}" for t in getattr(config, "TR_TYPY", TR_TYPES))
     base = "https://www.topreality.sk/vyhladavanie-nehnutelnosti" + (f"-{page}" if page > 1 else "") + ".html"
-    url = (f"{base}?{types}&form=1&obec=c100-Bratislavsk%C3%BD+kraj&region%5B0%5D=100"
-           f"&cena_do={config.CENA_MAX}&sort=id_desc&n_search=search&searchType=string")
+    url = (f"{base}?{types}&form={3 if RENT else 1}&obec=c100-Bratislavsk%C3%BD+kraj&region%5B0%5D=100"
+           f"&cena_do={PRICE_MAX}&sort=id_desc&n_search=search&searchType=string")
     raw = fetch(url)
     if not raw:
         return [], 0
@@ -354,7 +397,7 @@ def tr_page(page):
         out.append({
             "id": f"topreality:{iid}", "portal": "topreality", "url": href,
             "title": g("item_name"), "kind": g("item_category2"),
-            "price": price if price and price > 1000 else None,
+            "price": price if price and price > PRICE_FLOOR else None,
             "area": num(area), "state": "", "location": city,
             "street": street, "district": district_from(city),
             "seller": g("affiliation"), "private": "súkrom" in g("affiliation").lower(),
@@ -374,16 +417,22 @@ NOT_STREET = {"Slovensku", "Bratislave", "Bratislava", "Petržalke", "Ružinove"
               "Dlhých", "Mieste", "Meste", "Predaj", "Prenájom", "Kúpu", "Ponuke"}
 
 
+_bz_step = [20]  # počet inzerátov na stranu (Bazoš ho mení, zistí sa z odkazov na 1. strane)
+
+
 def bz_page(page):
     q = urllib.parse.urlencode({"hlokalita": config.LOKALITA, "humkreis": config.OKRUH_KM,
-                                "cenaod": config.CENA_MIN or "", "cenado": config.CENA_MAX})
-    off = (page - 1) * 20
-    url = "https://reality.bazos.sk/predam/byt/" + (f"{off}/" if off else "") + "?" + q
+                                "cenaod": PRICE_MIN or "", "cenado": PRICE_MAX})
+    off = (page - 1) * _bz_step[0]
+    sect = "prenajmu" if RENT else "predam"
+    url = f"https://reality.bazos.sk/{sect}/byt/" + (f"{off}/" if off else "") + "?" + q
     raw = fetch(url, delay=2.5)
     if not raw:
         return [], 0
-    offs = [int(x) for x in re.findall(r'href="/predam/byt/(\d+)/', raw)]
-    total = (max(offs) + 20) if offs else 0
+    offs = [int(x) for x in re.findall(r'href="/' + sect + r'/byt/(\d+)/', raw)]
+    if offs:
+        _bz_step[0] = min(o for o in offs if o > 0) if page == 1 else _bz_step[0]
+    total = (max(offs) + _bz_step[0]) if offs else 0
     m_tot = re.search(r"Vyberajte z ([\d\s\xa0]+) inzer", raw)
     if m_tot and not offs:
         total = int(num(m_tot.group(1)) or 0)
@@ -411,28 +460,37 @@ def bz_page(page):
         out.append({
             "id": f"bazos:{m.group(1)}", "portal": "bazos",
             "url": f"https://reality.bazos.sk/inzerat/{m.group(1)}/{m.group(2)}",
-            "title": title, "kind": "", "price": price if price and price > 1000 else None,
+            "title": title, "kind": "", "price": price if price and price > PRICE_FLOOR else None,
             "area": num(am.group(1)) if am else None, "state": "",
             "location": loc, "street": street,
             "district": district_from(text) or ZIP_DISTRICT.get(zipc) or ZIP_DISTRICT.get(zipc[:3]),
             "seller": "", "private": not re.search(r"\b(RK|realitn\w+|makl[eé]r\w*|proviz\w*)\b", text, re.I),
             "image": img, "desc": desc,
         })
-    return out, math.ceil(total / 20) if total else 0
+    return out, math.ceil(total / _bz_step[0]) if total else 0
 
 
 # inzeráty, ktoré nie sú predaj bytu (prenájom, dopyt realitky)
 NOT_SALE = re.compile(r"\bprenaj|\bna prenajom|chystate sa predavat|mam zaujem|\bkupim\b|\bhladam\b|vymenim"
                       r"|komercn\w* priestor|obchodn\w* priestor|kancelarsk\w* priestor|hausbot|houseboat")
 
+# pri prenájme: izby/spolubývanie, krátkodobé ubytovanie, predaj, dopyt
+NOT_RENT = re.compile(r"\bkupim\b|\bhladam\b|\bhladame\b|vymenim|\bpredam\b|\bna predaj\b|\bpredaj\b"
+                      r"|prenaj\w* (?:\w+ )?izb[yu]\b|\bizb[au] (?:na prenajom|v \d|v byte|pre )|\bizbu\b"
+                      r"|spolubyv|ubytovan|kratkodob|\bna dni\b|airbnb|\bpodnajom izby"
+                      r"|komercn\w* priestor|obchodn\w* priestor|kancelarsk\w* priestor|garazov\w* stati\w* na prenajom$")
+
+
 def nn_slices():
     """Nehnutelnosti.sk ukáže najviac ~1000 inzerátov na hľadanie (33 strán),
     preto sa plný zber delí podľa typu bytu a cenových pásiem."""
     bands, lo = [], 0
     for hi in (150000, 200000, 250000, 300000, 350000, 400000, 500000, 750000, 1000000):
-        if lo >= config.CENA_MAX:
+        if lo >= config.CENA_MAX or RENT:
             break
         bands.append((lo, min(hi, config.CENA_MAX)))
+    if RENT:
+        bands = [(0, PRICE_MAX)]
         lo = hi
     return [([c], a, b) for c in getattr(config, "NN_KATEGORIE", NN_CATEGORIES) for a, b in bands]
 
@@ -442,7 +500,7 @@ PORTALS = {"nehnutelnosti": nn_page, "topreality": tr_page, "bazos": bz_page}
 
 def crawl(name, fn, known, full):
     """Prejde portál; nehnutelnosti.sk pri plnom zbere po častiach (limit 1000)."""
-    if name == "nehnutelnosti" and full:
+    if name == "nehnutelnosti" and full and not RENT:  # prenájmov je pod limitom 1000
         got, ok_all = [], True
         for cats, a, b in nn_slices():
             part, ok = crawl_pages(f"{name} {cats[0]} {a // 1000}-{b // 1000}k",
@@ -693,7 +751,61 @@ DISTRICT_CENTER = {
     "Jarovce": (48.0660, 17.1110, 0.003), "Rusovce": (48.0540, 17.1480, 0.003),
     "Čunovo": (48.0310, 17.2010, 0.003),
 }
-DETAIL_FIELDS = ["gps", "floor_d", "floors", "elevator", "construction", "year", "ownership"]
+DETAIL_FIELDS = ["gps", "floor_d", "floors", "elevator", "construction", "year", "ownership", "pc", "etxt"]
+
+# ── Energie pri prenájme ────────────────────────────────────────────────────
+_EKEY = re.compile(r"energ|zaloh|poplat|sluzb|v cene|vratane|naklad|spolu|celkov|\+")
+
+
+def energy_snippets(text):
+    """Z celého popisu vyberie len vety o cene / energiách (aby sa nemusel ukladať celý text)."""
+    t = re.sub(r"\s+", " ", text or "")
+    n = norm(t)
+    parts, end = [], -1
+    for m in re.finditer(r"energ|zaloh\w* na|poplatk|sluzby spojen|v cene|vratane|naklady", n):
+        a, b = max(m.start() - 90, end), m.end() + 110
+        if a < b:
+            parts.append(t[a:b])
+            end = b
+    return " … ".join(parts)[:700]
+
+
+_E_AMOUNT = [
+    # „energie 150 €", „energie a správcovské poplatky: 150 €", „zálohy na energie cca 120 eur"
+    re.compile(r"(?:energi\w*|zaloh\w* na (?:energi|sluzb|byv)\w*|sluzb\w* spojen\w*(?: s uzivanim\w*)?(?: bytu)?"
+               r"|poplatk\w* (?:za|na) (?:sluzb|energi|byt)\w*|spravcovsk\w* poplatk\w*|mesacn\w* poplatk\w*)"
+               r"[^0-9\n€]{0,45}?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:€|eur|,-|e\b)"),
+    # „+ energie 235" (bez €)
+    re.compile(r"\+\s*(?:zalohy na |cca )?energi\w*\s*(?:cca|vo vyske|:|-)?\s*(\d{2,3})\b(?!\s*m)"),
+    # „+ 150 € energie", „500 + 200 energie"
+    re.compile(r"(?:\+|plus)\s*(?:cca\s*)?(\d{2,3})\s*(?:€|eur|,-)?\s*(?:/\s*mes\w*\s*|mesacne\s*)?(?:za\s*|na\s*)?"
+               r"(?:energi|zaloh|sluzb|poplat|en\.)"),
+]
+_E_INC = re.compile(r"vratane (?:vsetkych )?(?:energi|poplatkov|nakladov|zaloh|sluzieb)|energie (?:su )?(?:uz )?(?:v cene|zahrnut)"
+                    r"|v cene (?:su |je |aj )?(?:vsetky )?(?:energi|poplatky|zalohy)|cena (?:je )?(?:aj )?s energiami"
+                    r"|(?:cena|najom\w*) (?:aj )?(?:so? )?vsetk\w* (?:poplatk|energi)|vsetko v cene|vratane energii"
+                    r"|so? vsetkymi (?:poplatkami|energiami)|all inclusive|bez dalsich poplatkov|ziadne dalsie poplatky")
+_E_SPOTR = re.compile(r"(?:energi\w*|elektrin\w*) (?:podla|na zaklade) (?:skutocnej )?spotreby")
+
+
+def energy_from(it):
+    """(suma, v_cene, zdroj) – zdroj 'portal' | 'text' | None."""
+    pc = it.get("pc")
+    if pc and (pc[0] or pc[1]):
+        v = pc[0] if pc[0] and 10 <= pc[0] <= 800 else None
+        if v or pc[1]:
+            return v, bool(pc[1] and not v), "portal"
+    t = norm(f"{it.get('title', '')} . {it.get('desc', '')} . {it.get('etxt', '')}")
+    price = it.get("price") or 0
+    for rx in _E_AMOUNT:
+        for m in rx.finditer(t):
+            v = float(m.group(1).replace(",", "."))
+            if 20 <= v <= 700 and abs(v - price) > 1:
+                return v, False, "text"
+    if _E_INC.search(t):
+        return None, True, "text"
+    return None, False, None
+
 
 # ── Vlastnosti z textu ──────────────────────────────────────────────────────
 WARN = [
@@ -730,11 +842,18 @@ def enrich(it):
         it["floor"] = int(m.group(1)) if m else (0 if re.search(r"prizem", t) else None)
     if it["floor"] == 0 or re.search(r"suterenn\w* byt|byt v suterene|prizemn\w* byt|byt (?:je )?na prizemi", t):
         it["warn"].insert(0, "prízemie/suterén")
-    if it.get("price") and it["price"] < getattr(config, "CENA_MIN_ROZUMNA", 30000):
+    if RENT:
+        if it.get("price") and not (PRICE_FLOOR <= it["price"] <= 6000):
+            it["price"] = None
+    elif it.get("price") and it["price"] < getattr(config, "CENA_MIN_ROZUMNA", 30000):
         it["price"] = None  # prenájom, záloha alebo podiel omylom medzi predajmi
     if it.get("area") and not (12 <= it["area"] <= 200):
         it["area"] = None
-    it["ppm"] = round(it["price"] / it["area"]) if it.get("price") and it.get("area") else None
+    if RENT:
+        it["ppm"] = round(it["price"] / it["area"], 1) if it.get("price") and it.get("area") else None
+        it["energy"], it["einc"], it["esrc"] = energy_from(it)
+    else:
+        it["ppm"] = round(it["price"] / it["area"]) if it.get("price") and it.get("area") else None
 
 
 # ── Databáza ────────────────────────────────────────────────────────────────
@@ -856,7 +975,7 @@ def send_email(new_listings, site_url):
 WEB_FIELDS = ["id", "portal", "url", "title", "price", "area", "ppm", "rooms", "floor", "cond",
               "street", "district", "lat", "lon", "prec", "skey", "image", "warn", "plus",
               "private", "seller", "first", "gone", "hist", "also",
-              "floors", "elevator", "construction", "year", "ownership"]
+              "floors", "elevator", "construction", "year", "ownership", "energy", "einc", "esrc"]
 
 
 def build_web_data(db, geo):
@@ -872,11 +991,22 @@ def build_web_data(db, geo):
         if sk and sk not in streets and (geo.c.get(sk) or {}).get("g"):
             streets[sk] = geo.c[sk]["g"]
     out.sort(key=lambda x: x.get("first", ""), reverse=True)
+    if RENT:
+        # odhad energií tam, kde ich inzerát neuvádza: medián €/m² z inzerátov, ktoré ich uvádzajú
+        pm = sorted(i["energy"] / i["area"] for i in out if i.get("energy") and i.get("area") and not i.get("gone"))
+        flat = sorted(i["energy"] for i in out if i.get("energy") and not i.get("gone"))
+        med_pm = pm[len(pm) // 2] if pm else 3.0
+        med_flat = flat[len(flat) // 2] if flat else 150
+        for i in out:
+            if not i.get("energy") and not i.get("einc"):
+                e = i["area"] * med_pm if i.get("area") else med_flat
+                i["eest"] = int(round(max(60, min(e, 350)) / 5) * 5)
     return {
         "updated": NOW_ISO,
         "config": {
-            "cenaMax": config.CENA_MAX, "sliderMin": getattr(config, "SLIDER_MIN", 0),
-            "sliderMax": getattr(config, "SLIDER_DEFAULT_MAX", config.CENA_MAX),
+            "mode": "rent" if RENT else "sale",
+            "cenaMax": PRICE_MAX, "sliderMin": getattr(config, "SLIDER_MIN", 0),
+            "sliderMax": PRICE_MAX if RENT else getattr(config, "SLIDER_DEFAULT_MAX", config.CENA_MAX),
             "stavMode": getattr(config, "STAV_MODE", "rozumny") if config.FILTROVAT_STAV else "vsetko",
         },
         "runs": db["runs"][-48:],
@@ -888,7 +1018,7 @@ def build_web_data(db, geo):
 
 # ── Hlavný beh ──────────────────────────────────────────────────────────────
 def main():
-    log("▶ Realitný bot štartuje…")
+    log(f"▶ Realitný bot štartuje… ({'prenájom' if RENT else 'predaj'})")
     db = load_db()
     last_full = max([r["at"] for r in db["runs"] if r.get("full")] or [""])
     full = ("--full" in sys.argv or not last_full
@@ -917,9 +1047,9 @@ def main():
             text = f"{it['title']} {it.get('kind', '')} {it['desc'][:400]}"
             if not in_city(it["location"] or "") or not matches_type(text):
                 continue
-            if NOT_SALE.search(norm(it["title"])):
+            if (NOT_RENT if RENT else NOT_SALE).search(norm(it["title"])):
                 continue
-            if it["price"] and (it["price"] > config.CENA_MAX or it["price"] < (config.CENA_MIN or 0)):
+            if it["price"] and (it["price"] > PRICE_MAX or it["price"] < PRICE_MIN):
                 continue
             found[it["id"]] = it
             kept += 1
@@ -948,23 +1078,26 @@ def main():
             if iid not in seen:
                 new_ids.append(iid)
         it["last"] = NOW_ISO[:10]
+        if RENT and len(it.get("desc") or "") > 500 and not it.get("etxt"):
+            it["etxt"] = energy_snippets(it["desc"])
         it["desc"] = (it.get("desc") or "")[:500]
         enrich(it)
         items[iid] = it
 
     # detaily z nehnutelnosti.sk (GPS, poschodie…) – postupne, max N za beh
-    todo = [i for i in items.values() if i["portal"] == "nehnutelnosti" and not i.get("detail")
-            and not i.get("gone")]
+    # pri prenájme aj TopReality a Bazoš (celý popis kvôli energiám)
+    todo = [i for i in items.values() if (i["portal"] == "nehnutelnosti" or RENT) and not i.get("detail")
+            and not i.get("gone") and not i.get("dup")]
     todo.sort(key=lambda i: i.get("first", ""), reverse=True)
     for i in todo[:getattr(config, "MAX_DETAILOV_NA_BEH", 400)]:
-        d = nn_detail(i["url"])
+        d = nn_detail(i["url"]) if i["portal"] == "nehnutelnosti" else text_detail(i)
         if d is None:
             continue
         i.update(d)
         i["detail"] = NOW_ISO[:10]
         i["placed"] = None
         enrich(i)
-    log(f"   detailov z nehnutelnosti.sk: {min(len(todo), getattr(config, 'MAX_DETAILOV_NA_BEH', 400))}")
+    log(f"   detailov inzerátov: {min(len(todo), getattr(config, 'MAX_DETAILOV_NA_BEH', 400))}")
     # znovu rozmiestni byty, ktoré ešte nemajú polohu podľa aktuálnej verzie
     for i in items.values():
         if i.get("placed") != PLACE_VER and not i.get("gone"):
@@ -986,6 +1119,8 @@ def main():
             locate(it, geo)
     mark_duplicates(items)
 
+    if not db.get("seeded") and len(new_ids) > 40 and len(new_ids) >= len(found) * 0.9:
+        db["seeded"] = NOW_ISO  # prvé naplnenie: tieto byty neoznačuj ako „nové"
     db["runs"].append({"at": NOW_ISO, "full": full, "found": len(found), "new": len(new_ids)})
     db["runs"] = db["runs"][-200:]
     db["updated"] = NOW_ISO
@@ -1005,7 +1140,9 @@ def main():
     to_mail = [items[i] for i in new_ids if not items[i].get("dup")
                and passes_condition(items[i]["cond"])
                and (items[i].get("price") is None or items[i]["price"] <= email_max)]
-    if len(to_mail) > 40:  # prvý beh / dlhý výpadok — neposielaj stovky naraz
+    if RENT and not getattr(config, "EMAIL_PRENAJOM", False):
+        log("ℹ Prenájom: e-maily vypnuté (config.EMAIL_PRENAJOM).")
+    elif len(to_mail) > 40:  # prvý beh / dlhý výpadok — neposielaj stovky naraz
         log(f"ℹ {len(to_mail)} nových naraz — e-mail preskočený (prvé naplnenie databázy).")
     else:
         send_email(to_mail, getattr(config, "STRANKA_URL", ""))
