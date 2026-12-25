@@ -46,6 +46,17 @@ if RENT:
     DB_FILE = os.path.join(DATA_DIR, "rent.json")
     SEEN_FILE = os.path.join(DATA_DIR, "rent_seen.json")
     WEB_DATA = os.path.join(DOCS_DIR, "rent.json")
+# Časový rozpočet behu v minútach (--budget=N). Keď dôjde, bot prestane sťahovať,
+# uloží, čo má, a zvyšok dorobí v ďalšom behu (GitHub inak beh zabije bez uloženia).
+START = time.time()
+BUDGET = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--budget=")), 0)
+
+
+def time_up(share=1.0):
+    """True, keď uplynul daný podiel časového rozpočtu (0 = bez limitu)."""
+    return bool(BUDGET) and time.time() - START > BUDGET * 60 * share
+
+
 PRICE_MAX = getattr(config, "CENA_MAX_PRENAJOM", 1500) if RENT else config.CENA_MAX
 PRICE_MIN = 0 if RENT else (config.CENA_MIN or 0)
 PRICE_FLOOR = 150 if RENT else 1000   # menej = nezmysel (záloha, cena za m², omyl)
@@ -517,6 +528,9 @@ def crawl_pages(name, fn, known, full):
     got, page, pages, quiet = [], 1, 1, 0
     limit = getattr(config, "MAX_STRAN_PLNY", 120) if full else getattr(config, "MAX_STRAN", 3)
     while page <= min(max(pages, 1), limit):
+        if time_up(0.55):
+            log(f"   ⏱ {name}: dochádza čas, zvyšok strán nabudúce")
+            return got, False
         items, pages_found = fn(page)
         pages = max(pages, pages_found)
         log(f"   {name} strana {page}/{pages or '?'}: {len(items)}")
@@ -1099,6 +1113,9 @@ def main():
             and not i.get("gone") and not i.get("dup")]
     todo.sort(key=lambda i: i.get("first", ""), reverse=True)
     for i in todo[:getattr(config, "MAX_DETAILOV_NA_BEH", 400)]:
+        if time_up(0.8):
+            log("   ⏱ detaily: dochádza čas, zvyšok nabudúce")
+            break
         d = nn_detail(i["url"]) if i["portal"] == "nehnutelnosti" else text_detail(i)
         if d is None:
             continue
@@ -1110,6 +1127,8 @@ def main():
     # znovu rozmiestni byty, ktoré ešte nemajú polohu podľa aktuálnej verzie
     for i in items.values():
         if i.get("placed") != PLACE_VER and not i.get("gone"):
+            if time_up(0.93):
+                break
             locate(i, geo)
             if i.get("prec"):
                 i["placed"] = PLACE_VER
@@ -1125,6 +1144,8 @@ def main():
     # doplň polohu tým, ktorým chýba (napr. po výpadku geokódovania)
     for it in items.values():
         if not it.get("prec") and not it.get("gone"):
+            if time_up(0.93):
+                break
             locate(it, geo)
     mark_duplicates(items)
 
