@@ -501,9 +501,9 @@ def nn_slices():
         if lo >= config.CENA_MAX or RENT:
             break
         bands.append((lo, min(hi, config.CENA_MAX)))
+        lo = hi
     if RENT:
         bands = [(0, PRICE_MAX)]
-        lo = hi
     return [([c], a, b) for c in getattr(config, "NN_KATEGORIE", NN_CATEGORIES) for a, b in bands]
 
 
