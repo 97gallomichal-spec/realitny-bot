@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "7 * * * *"      # každú hodinu o :07
   workflow_dispatch: {}        # tlačidlo "Run workflow" v záložke Actions
+  push:                        # po každej zmene kódu bota hneď skúšobný beh
+    branches: [main]
+    paths: ["scraper.py", "config.py", ".github/workflows/bot.yml", ".github/scripts/**"]
 
 permissions:
   contents: write              # aby si bot mohol uložiť nájdené inzeráty
