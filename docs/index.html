@@ -126,6 +126,25 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
 .en{font-size:13px;color:var(--mute)}
 .en b{color:var(--ink);font-weight:700}
 .en i{font-style:normal;color:var(--amber)}
+.age{font-size:13px;color:var(--mute);margin-top:2px}
+.age .hot{color:var(--green);font-weight:600}
+.acts button[data-a=fav]{font-size:20px}
+.acts button[data-a=fav][aria-pressed=true]{color:var(--red)}
+.nbtn{display:inline-flex;align-items:center;min-height:36px;margin:4px 0 0 14px;border:0;background:none;padding:0;font:600 14px Figtree,sans-serif;color:var(--mute);cursor:pointer}
+.nbtn:hover{color:var(--ink);text-decoration:underline}
+.nsum{margin-top:6px;font-size:13px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.nsum span:last-child{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.st{font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;color:#fff;white-space:nowrap}
+.st-like{background:var(--red)}.st-contact{background:var(--blue)}.st-visit{background:var(--green)}.st-no{background:var(--mute)}
+.ned{grid-column:1/-1;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:auto}
+.ned .sts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.ned .sts button{height:34px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;font-size:13px}
+.ned .sts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ned textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font:15px/1.4 Figtree,sans-serif;resize:vertical}
+.ned small{display:block;color:var(--mute);margin-top:4px;font-size:12px}
+.card.st-no-card{opacity:.55}
+.pin.fav::before{content:"♥ ";color:var(--red)}
+.pin.new.fav::before,.pin.sel.fav::before{color:#fff}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:17px;color:var(--mute)}
 @media(max-width:900px){
  main{grid-template-columns:minmax(0,1fr)}
@@ -173,7 +192,7 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
   <button class="tgl" id="fNew" aria-pressed="false">Len nové (7 dní)</button>
   <button class="tgl" id="fDrop" aria-pressed="false">Zlacnené</button>
   <button class="tgl" id="fPriv" aria-pressed="false">Bez RK</button>
-  <button class="tgl" id="fFav" aria-pressed="false">★ Obľúbené</button>
+  <button class="tgl" id="fFav" aria-pressed="false">♥ Obľúbené</button>
   <button class="tgl" id="fHidden" aria-pressed="false">Skryté</button>
   <input type="search" id="fQ" placeholder="Ulica, slovo…" aria-label="Hľadať">
 </div>
@@ -191,6 +210,7 @@ body.popup .boundsbar{opacity:0;pointer-events:none}
         <option value="ppm">Najnižšia €/m²</option>
         <option value="deal">Najvýhodnejšie v štvrti</option>
         <option value="area">Najväčšie</option>
+        <option value="old">Najdlhšie v ponuke</option>
       </select>
     </div>
     <div id="cards"></div>
@@ -228,6 +248,10 @@ if(RENT){document.title='Prenájom bytov v Bratislave';document.getElementById('
   document.querySelector('#sort option[value=price]').textContent='Najlacnejšie (s energiami)'}
 let pmTop=Infinity, D=null, items=[], byId={}, med={}, shown=[], limit=60, sel=null, streetLayer=null;
 const fav=new Set(store.get('fav',[])), hid=new Set(store.get('hid',[]));
+const notes=store.get('notes',{});   // {id:{s:'like'|'contact'|'visit'|'no', t:'text'}}
+const STAT={like:'Páči sa mi',contact:'V kontakte',visit:'Obhliadka',no:'Nezaujíma ma'};
+let openNote=null;
+const saveNotes=()=>store.set('notes',notes);
 const lastVisit=store.get('visit',null);
 const F=Object.assign({pMax:null,rooms:['0','1','2','x'],cond:null,dist:[],neu:false,drop:false,priv:false,fav:false,hidden:false,q:'',sort:'new',bounds:false},store.get('filters',{}));
 if(!Array.isArray(F.dist))F.dist=F.dist?[F.dist]:[];
@@ -243,6 +267,14 @@ const markers={};
 
 function isNew(i,days){if(D.seeded&&i.first<=D.seeded)return false;return (Date.now()-Date.parse(i.first))/864e5<=days}
 function dropPct(i){const h=i.hist||[];if(h.length<2)return 0;const mx=Math.max(...h.map(x=>x[1]));return i.price&&mx>i.price?Math.round((1-i.price/mx)*100):0}
+function drops(i){const h=i.hist||[];let n=0;for(let k=1;k<h.length;k++)if(h[k][1]<h[k-1][1])n++;return n}
+function ageLine(i){
+  const d=Math.max(0,Math.floor((Date.now()-Date.parse(i.first))/864e5)), atLeast=D.seeded&&i.first<=D.seeded;
+  const n=drops(i), dp=dropPct(i);
+  let t=d===0?'pridaný dnes':(atLeast?'v ponuke aspoň ':'v ponuke ')+d+(d===1?' deň':d<5?' dni':' dní');
+  const hot=d>=45||n>0;
+  if(n)t+=` · ${n}× zlacnel${dp?` (−${dp} %)`:''}`;
+  return `<div class="age">${hot?`<span class="hot">${esc(t)}</span>${d>=45?' · priestor na zjednávanie':''}`:esc(t)}</div>`}
 function roomKey(r){return r===0||r===1.5?'0':r===1?'1':r===2?'2':'x'}
 function deal(i){const m=med[i.district];return i.ppm&&m?Math.round((i.ppm/m-1)*100):null}
 
@@ -250,7 +282,7 @@ function pass(i,loose=false){
   if(F.hidden)return hid.has(i.id);
   loose=loose||!!F.q;
   if(hid.has(i.id))return false;
-  if(F.fav&&!fav.has(i.id))return false;
+  if(F.fav&&!fav.has(i.id)&&!notes[i.id]?.s)return false;
   if(!loose){
   if(F.pMax&&F.pMax<pmTop&&i.price&&total(i)>F.pMax)return false;
   if(!F.rooms.includes(roomKey(i.rooms)))return false;
@@ -259,14 +291,14 @@ function pass(i,loose=false){
   if(F.neu&&!isNew(i,7))return false;
   if(F.drop&&!dropPct(i))return false;
   if(F.priv&&!i.private)return false;
-  if(F.q){const t=(i.title+' '+(i.street||'')+' '+(i.district||'')+' '+(i.desc||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(F.q){const t=(i.title+' '+(i.street||'')+' '+(i.district||'')+' '+(i.desc||'')+' '+(notes[i.id]?.t||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
     if(!F.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/\s+/).every(w=>t.includes(w)))return false}
   return !i.gone;
 }
 const SORTS={new:(a,b)=>b.first.localeCompare(a.first),price:(a,b)=>(total(a)||9e9)-(total(b)||9e9),ppm:(a,b)=>(a.ppm||9e9)-(b.ppm||9e9),
-  deal:(a,b)=>(deal(a)??99)-(deal(b)??99),area:(a,b)=>(b.area||0)-(a.area||0)};
+  deal:(a,b)=>(deal(a)??99)-(deal(b)??99),area:(a,b)=>(b.area||0)-(a.area||0),old:(a,b)=>a.first.localeCompare(b.first)};
 
-function pinHtml(i){const c=['pin'];if(isNew(i,1))c.push('new');if(fav.has(i.id))c.push('fav');if(i.prec!=='ulica')c.push('approx');if(sel===i.id)c.push('sel');
+function pinHtml(i){const c=['pin'];if(isNew(i,1))c.push('new');if(fav.has(i.id)||(notes[i.id]?.s&&notes[i.id].s!=='no'))c.push('fav');if(i.prec!=='ulica')c.push('approx');if(sel===i.id)c.push('sel');
   return `<div class="${c.join(' ')}">${i.prec!=='ulica'?'~':''}${pinTxt(total(i))}</div>`}
 function marker(i){
   const m=L.marker([i.lat,i.lon],{id:i.id,icon:L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}),title:i.title,keyboard:true,riseOnHover:true});
@@ -276,20 +308,26 @@ function card(i){
   const d=deal(i), dp=dropPct(i), h=i.hist||[];
   const loc=[i.street,i.district].filter(Boolean).join(', ')||'Bratislava';
   const facts=[ROOMS(i.rooms),i.area?i.area+' m²':'',i.floor!=null?(i.floor===0?'prízemie':i.floor+'. posch.'):''].filter(Boolean).join(' · ');
-  return `<article class="card${sel===i.id?' sel':''}" data-id="${esc(i.id)}" tabindex="0">
+  const n=notes[i.id]||{};
+  return `<article class="card${sel===i.id?' sel':''}${n.s==='no'?' st-no-card':''}" data-id="${esc(i.id)}" tabindex="0">
   <div class="ph" ${i.image?`style="background-image:url('${esc(i.image)}')"`:''}>${i.image?'':'<span>bez fotky</span>'}${isNew(i,1)?'<em class="badge">NOVÉ</em>':lastVisit&&i.first>lastVisit?'<em class="badge" style="background:var(--blue)">od min. návštevy</em>':''}${dp?`<em class="badge drop">−${dp} %</em>`:''}</div>
   <div>
     <div class="cp"><b>${eur(i.price)}${RENT&&i.price?'<small style="font-size:13px;font-weight:600"> /mes.</small>':''}</b>${dp?`<s>${eur(Math.max(...h.map(x=>x[1])))}</s>`:''}</div>${RENT&&i.price?enLine(i):''}
     <div class="ppm">${i.ppm?i.ppm.toLocaleString('sk-SK')+' €/m²':''}${d!=null&&Math.abs(d)>=5?` · <span class="${d<0?'cheap':'dear'}">${d<0?'':'+'}${d} % oproti štvrti</span>`:''}</div>
     <a class="ct" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
     <div class="cl">${esc(facts)}${facts?' · ':''}${esc(loc)}${i.prec!=='ulica'?' <i>(presná ulica neuvedená)</i>':''}</div>
+    ${ageLine(i)}
+    ${n.s||n.t?`<div class="nsum">${n.s?`<span class="st st-${n.s}">${STAT[n.s]}</span>`:''}<span>${esc((n.t||'').split('\n')[0])}</span></div>`:''}
     <div class="tags"><span class="tag c-${esc(i.cond)}">${COND[i.cond]||''}</span>${(i.plus||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${(i.warn||[]).map(t=>`<span class="tag w">${esc(t)}</span>`).join('')}
     <span class="tag">${[...new Set([i.portal,...(i.also||[]).map(a=>a.portal)])].map(p=>PORT[p]||esc(p)).join(' + ')}</span></div>
-    <a class="openl" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a>
-  </div>
-  <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Obľúbené" aria-label="Obľúbené">${fav.has(i.id)?'★':'☆'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
+    <a class="openl" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť inzerát ↗</a><button class="nbtn" data-a="note">${n.s||n.t?'Upraviť poznámku':'+ Poznámka'}</button>
+  </div>${openNote===i.id?noteEd(i):''}
+  <div class="acts"><button data-a="fav" aria-pressed="${fav.has(i.id)}" title="Páči sa mi" aria-label="Páči sa mi">${fav.has(i.id)?'♥':'♡'}</button><button data-a="hide" title="${hid.has(i.id)?'Vrátiť':'Skryť'}" aria-label="Skryť">${hid.has(i.id)?'↺':'✕'}</button></div>
 </article>`}
 
+function noteEd(i){const n=notes[i.id]||{};
+  return `<div class="ned" data-id="${esc(i.id)}"><div class="sts">${Object.entries(STAT).map(([k,v])=>`<button data-s="${k}" aria-pressed="${n.s===k}">${v}</button>`).join('')}</div>
+  <textarea placeholder="Kontakt na predajcu, termín obhliadky, čo sa ti páčilo / nepáčilo…" aria-label="Poznámka">${esc(n.t||'')}</textarea><small>Ukladá sa automaticky v tomto prehliadači.</small></div>`}
 function enLine(i){
   if(i.energy)return `<div class="en">+ ${eur(i.energy)} energie = <b>${eur(total(i))}</b> mesačne</div>`;
   if(i.einc)return `<div class="en"><b>energie v cene</b></div>`;
@@ -316,6 +354,7 @@ function apply(save=true){
   $('#sNew').textContent=items.filter(i=>!i.gone&&isNew(i,7)).length;
   $('#mt').textContent=document.body.classList.contains('showmap')?`Zoznam (${shown.length})`:'Mapa';
 }
+function renderCard(id){const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`),i=byId[id];if(el&&i)el.outerHTML=card(i)}
 function refreshPin(id){const i=byId[id],m=markers[id];if(i&&m)m.setIcon(L.divIcon({html:pinHtml(i),className:'',iconSize:[0,0]}))}
 
 function select(id,fly=true){
@@ -340,7 +379,8 @@ function popup(i){
   const loc=[i.street,i.district].filter(Boolean).join(', ');
   return `<div class="pop">${i.image?`<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${eur(i.price)}${RENT&&i.price?' /mes.':''}</b>${RENT&&i.price?enLine(i):''}${i.ppm?` <span class="ppm">· ${i.ppm.toLocaleString('sk-SK')} €/m²</span>`:''}
   <div>${esc([ROOMS(i.rooms),i.area?i.area+' m²':''].filter(Boolean).join(' · '))}</div><div class="cl">${esc(loc)}${i.prec!=='ulica'?' (približne)':''}</div>
-  <div class="cl">Pridané ${new Date(i.first).toLocaleDateString('sk-SK')}${i.seller?' · '+esc(i.seller):''}</div>
+  <div class="cl">Pridané ${new Date(i.first).toLocaleDateString('sk-SK')}${i.seller?' · '+esc(i.seller):''}</div>${ageLine(i)}
+  ${notes[i.id]?.s||notes[i.id]?.t?`<div class="nsum">${notes[i.id].s?`<span class="st st-${notes[i.id].s}">${STAT[notes[i.id].s]}</span>`:''}<span>${esc((notes[i.id].t||'').split('\n')[0])}</span></div>`:''}
   <a class="open" href="${esc(i.url)}" target="_blank" rel="noopener">Otvoriť na ${PORT[i.portal]||'portáli'} →</a>${(i.also||[]).map(a=>`<br><a href="${esc(a.url)}" target="_blank" rel="noopener">aj na ${PORT[a.portal]||esc(a.portal)}</a>`).join('')}</div>`;
 }
 
@@ -382,10 +422,18 @@ function initUI(){
     if(e.target.id==='more'){limit+=60;renderList();return}
     if(e.target.id==='showall'){F.pMax=+$('#pMax').max;$('#pMax').value=F.pMax;$('#pMax').dispatchEvent(new Event('input'));F.rooms.length=0;F.rooms.push('0','1','2','x');F.cond.length=0;F.cond.push('povodny','neznamy','rekonstruovany','novostavba');$$('.chip').forEach(b=>b.setAttribute('aria-pressed','true'));apply();return}
     const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]');
+    if(e.target.closest('.ned')){const b=e.target.closest('[data-s]');if(b){const n=notes[id]||(notes[id]={});n.s=n.s===b.dataset.s?undefined:b.dataset.s;
+        if(n.s&&n.s!=='no')fav.add(id);if(n.s==='no')fav.delete(id);if(!n.s&&!n.t)delete notes[id];saveNotes();store.set('fav',[...fav]);refreshPin(id);
+        const ta=c.querySelector('textarea'),pos=ta?ta.selectionStart:0;renderCard(id);}return}
+    if(a&&a.dataset.a==='note'){e.stopPropagation();openNote=openNote===id?null:id;renderCard(id);if(openNote)c.ownerDocument.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`)?.focus();return}
     if(a){e.stopPropagation();const s=a.dataset.a==='fav'?fav:hid;s.has(id)?s.delete(id):s.add(id);store.set('fav',[...fav]);store.set('hid',[...hid]);refreshPin(id);apply(false);return}
     if(e.target.closest('a'))return;
     if(innerWidth<=900){document.body.classList.add('showmap');setTimeout(()=>{map.invalidateSize();select(id)},50)}else select(id)});
-  $('#cards').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))e.target.click()});
+  $('#cards').addEventListener('input',e=>{const ed=e.target.closest('.ned');if(!ed||e.target.tagName!=='TEXTAREA')return;const id=ed.dataset.id;
+    const n=notes[id]||(notes[id]={});n.t=e.target.value;if(!n.s&&!n.t.trim())delete notes[id];saveNotes();refreshPin(id);
+    const c=ed.closest('.card'),sum=c.querySelector('.nsum');const html=n.s||n.t?`${n.s?`<span class="st st-${n.s}">${STAT[n.s]}</span>`:''}<span>${esc((n.t||'').split('\n')[0])}</span>`:'';
+    if(sum)html?sum.innerHTML=html:sum.remove();else if(html)c.querySelector('.age').insertAdjacentHTML('afterend',`<div class="nsum">${html}</div>`)});
+  $('#cards').addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='Enter'&&e.target.classList.contains('card'))e.target.click()});
   $('#mt').onclick=()=>{document.body.classList.toggle('showmap');map.invalidateSize();apply(false)};
   addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(byId[id]&&id!==sel)select(id)});
 }
