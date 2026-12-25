@@ -324,7 +324,7 @@ try{if(!L.maplibreGL||!window.maplibregl)throw 0;
 }catch(e){osm()}
 map.attributionControl.setPrefix('Powered by Michal Gallo · <a href="https://leafletjs.com" target="_blank">Leaflet</a>');
 const cluster=L.markerClusterGroup({maxClusterRadius:z=>z>=16?26:z>=14?44:64,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:19,
-  iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>total(byId[m.options.id]||{})).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?48:n<100?54:62;
+  iconCreateFunction:c=>{const ms=c.getAllChildMarkers().map(m=>total(byId[m.options.id]||{})).filter(Boolean).sort((a,b)=>a-b);const n=c.getChildCount(),s=n<10?54:n<100?60:66;
     return L.divIcon({html:`<div class="clu" style="width:${s}px;height:${s}px"><div>${n}<small>${ms.length?'od '+(RENT?Math.round(ms[0])+' €':short(ms[0])):''}</small></div></div>`,className:'',iconSize:[s,s]})}});
 map.addLayer(cluster);
 const markers={};
